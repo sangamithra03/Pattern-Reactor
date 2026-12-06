@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pattern Reactor — Sci-Fi 2D Puzzle Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <div id="app" class="app-shell">
+    <!-- Full-viewport responsive Canvas 2D scene (renders menu background + gameplay) -->
+    <canvas id="game-canvas" aria-label="Pattern Reactor Game Canvas"></canvas>
+
+    <!-- Screen flash overlay for feedback (green glow / red flash / meltdown) -->
+    <div id="screen-fx" class="screen-fx" aria-hidden="true"></div>
+
+    <!-- ==================== HUD (PLAYING / PAUSED) ==================== -->
+    <header id="hud" class="hud hidden" aria-label="Game Heads-Up Display">
+      <div class="hud-left">
+        <div class="hud-badge">
+          <span class="hud-label">LEVEL</span>
+          <span id="hud-level" class="hud-value neon-cyan">1 / 8</span>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value neon-blue">0</span>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">STREAK</span>
+          <span id="hud-streak" class="hud-value neon-purple">0x</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="stability-panel">
+          <div class="stability-header">
+            <span class="hud-label">REACTOR STABILITY</span>
+            <span id="hud-stability-text" class="hud-value">100%</span>
+          </div>
+          <div class="stability-bar-track">
+            <div id="hud-stability-bar" class="stability-bar-fill" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-badge">
+          <span class="hud-label">PATTERNS</span>
+          <span id="hud-patterns" class="hud-value neon-cyan">0 / 4</span>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">MISTAKES</span>
+          <span id="hud-mistakes" class="hud-value neon-orange">5</span>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">TIME</span>
+          <span id="hud-timer" class="hud-value">01:30</span>
+        </div>
+        <div class="hud-controls">
+          <button id="btn-hud-sound" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+          <button id="btn-hud-pause" class="icon-btn" title="Pause Game (P / Esc)" aria-label="Pause Game">⏸</button>
+          <button id="btn-hud-restart" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">↻</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Level Instruction Banner + Pattern Target Dock during Gameplay -->
+    <section id="gameplay-ui" class="gameplay-ui hidden">
+      <div id="level-banner" class="level-banner">
+        <span id="level-title-badge" class="level-title-badge">LEVEL 1 — REACTOR ACTIVATION</span>
+        <span id="level-instruction-text" class="level-instruction-text">Select the missing element to stabilize the
+          core.</span>
+      </div>
+
+      <!-- Simultaneous Target Core Tabs (for Multi-Core / Multi-Target Levels) -->
+      <div id="target-tabs" class="target-tabs hidden" role="tablist" aria-label="Reactor Pattern Targets"></div>
+
+      <!-- Active Pattern Sequence Display -->
+      <div id="pattern-panel" class="pattern-panel">
+        <div id="pattern-hint" class="pattern-hint">Identify the next element in the sequence</div>
+        <div id="pattern-sequence" class="pattern-sequence" aria-live="polite"></div>
+      </div>
+
+      <!-- Answer Choice Buttons -->
+      <div id="choices-panel" class="choices-panel" aria-label="Pattern Answer Choices"></div>
+    </section>
+
+    <!-- ==================== MAIN MENU ==================== -->
+    <main id="screen-menu" class="overlay-screen">
+      <div class="panel menu-panel">
+        <div class="title-eyebrow">QUANTUM CONTAINMENT SYSTEM // v2.8</div>
+        <h1 class="game-title">PATTERN<br /><span class="title-accent">REACTOR</span></h1>
+        <p class="game-subtitle">Decode visual sequences. Stabilize the core. Prevent meltdown.</p>
+
+        <div class="best-score-pill">
+          <span class="best-label">BEST SCORE</span>
+          <span id="menu-best-score" class="best-value">0</span>
+        </div>
+
+        <nav class="menu-buttons" aria-label="Main Menu">
+          <button id="btn-play" class="btn btn-primary">▶ PLAY GAME</button>
+          <button id="btn-level-select" class="btn btn-secondary">◫ LEVEL SELECTION</button>
+          <button id="btn-how-to-play" class="btn btn-secondary">? HOW TO PLAY</button>
+          <button id="btn-settings" class="btn btn-secondary">⚙ SETTINGS</button>
+          <button id="btn-menu-sound" class="btn btn-ghost">🔊 SOUND: ON</button>
+        </nav>
+      </div>
+    </main>
+
+    <!-- ==================== LEVEL SELECTION ==================== -->
+    <section id="screen-levels" class="overlay-screen hidden" aria-label="Level Selection">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <h2>REACTOR SECTORS — LEVEL SELECT</h2>
+          <button id="btn-levels-back" class="btn btn-ghost btn-sm">← BACK</button>
+        </div>
+        <div id="level-grid" class="level-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== HOW TO PLAY ==================== -->
+    <section id="screen-instructions" class="overlay-screen hidden" aria-label="How to Play">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <h2>HOW TO PLAY</h2>
+          <button id="btn-instructions-back" class="btn btn-ghost btn-sm">← BACK</button>
+        </div>
+        <div class="instructions-grid">
+          <div class="instruction-card">
+            <div class="inst-icon neon-cyan">◈</div>
+            <h3>1. Decode Patterns</h3>
+            <p>Each reactor channel displays a visual sequence of colors, shapes, numbers, or rotations with one missing
+              slot (<strong>?</strong>). Identify the logical rule and pick the matching element.</p>
+          </div>
+          <div class="instruction-card">
+            <div class="inst-icon neon-blue">⚡</div>
+            <h3>2. Stabilize Cores</h3>
+            <p>Correct answers boost <strong>Reactor Stability</strong> (+12%) and award <strong>+100 pts</strong> plus
+              streak bonuses. Wrong answers drain stability (-18%), cost <strong>-25 pts</strong>, and consume a
+              mistake.</p>
+          </div>
+          <div class="instruction-card">
+            <div class="inst-icon neon-orange">⚠</div>
+            <h3>3. Avoid Energy Hazards</h3>
+            <p>In higher sectors, moving &amp; rotating energy hazards patrol the reactor chamber. Keep your cursor
+              clear of hazards inside the arena—collisions spark the core and drain stability!</p>
+          </div>
+          <div class="instruction-card">
+            <div class="inst-icon neon-purple">⌨</div>
+            <h3>4. Controls &amp; Shortcuts</h3>
+            <p><strong>Mouse / Touch:</strong> Click answer buttons or core tabs.<br />
+              <strong>Keys 1–6:</strong> Select answer choice.<br />
+              <strong>Tab / ← →:</strong> Switch active target core.<br />
+              <strong>P / Esc:</strong> Pause &nbsp;|&nbsp; <strong>R:</strong> Restart &nbsp;|&nbsp;
+              <strong>M:</strong> Mute
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SETTINGS ==================== -->
+    <section id="screen-settings" class="overlay-screen hidden" aria-label="Settings">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>SYSTEM SETTINGS</h2>
+          <button id="btn-settings-back" class="btn btn-ghost btn-sm">← BACK</button>
+        </div>
+        <div class="settings-list">
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Audio &amp; Reactor Hum</div>
+              <div class="setting-desc">Enable synthesized sound effects and ambient reactor hum</div>
+            </div>
+            <button id="btn-setting-sound" class="btn btn-secondary btn-sm">ON</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Screen Shake FX</div>
+              <div class="setting-desc">Shake viewport on critical stability and hazard impacts</div>
+            </div>
+            <button id="btn-setting-shake" class="btn btn-secondary btn-sm">ON</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Reset Saved Progress</div>
+              <div class="setting-desc">Clear unlocked levels, completions, and best score</div>
+            </div>
+            <button id="btn-reset-progress" class="btn btn-danger btn-sm">RESET DATA</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAUSED ==================== -->
+    <section id="screen-pause" class="overlay-screen hidden" aria-label="Game Paused">
+      <div class="panel">
+        <h2 class="neon-cyan">REACTOR PAUSED</h2>
+        <p class="panel-sub">Containment field held in stasis.</p>
+        <div class="menu-buttons">
+          <button id="btn-resume" class="btn btn-primary">▶ RESUME</button>
+          <button id="btn-pause-restart" class="btn btn-secondary">↻ RESTART LEVEL</button>
+          <button id="btn-pause-levels" class="btn btn-secondary">◫ LEVEL SELECT</button>
+          <button id="btn-pause-menu" class="btn btn-ghost">⌂ MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LEVEL COMPLETED ==================== -->
+    <section id="screen-level-complete" class="overlay-screen hidden" aria-label="Level Completed">
+      <div class="panel">
+        <div class="status-pill success">SECTOR STABILIZED</div>
+        <h2 id="lc-title" class="neon-cyan">LEVEL 1 COMPLETE</h2>
+        <div class="stats-grid">
+          <div class="stat-box"><span>SCORE</span><strong id="lc-score">0</strong></div>
+          <div class="stat-box"><span>TIME BONUS</span><strong id="lc-time-bonus">+0</strong></div>
+          <div class="stat-box"><span>PERFECT BONUS</span><strong id="lc-perfect-bonus">+0</strong></div>
+          <div class="stat-box"><span>STABILITY</span><strong id="lc-stability">100%</strong></div>
+        </div>
+        <div class="menu-buttons">
+          <button id="btn-next-level" class="btn btn-primary">NEXT LEVEL ▶</button>
+          <button id="btn-lc-replay" class="btn btn-secondary">↻ REPLAY</button>
+          <button id="btn-lc-menu" class="btn btn-ghost">⌂ MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAME OVER (MELTDOWN) ==================== -->
+    <section id="screen-game-over" class="overlay-screen hidden" aria-label="Reactor Meltdown">
+      <div class="panel meltdown-panel">
+        <div class="status-pill danger">CRITICAL FAILURE</div>
+        <h2 class="neon-red">REACTOR MELTDOWN</h2>
+        <p id="go-reason" class="panel-sub">Reactor stability reached 0%.</p>
+        <div class="stats-grid">
+          <div class="stat-box"><span>FINAL SCORE</span><strong id="go-score">0</strong></div>
+          <div class="stat-box"><span>BEST SCORE</span><strong id="go-best">0</strong></div>
+        </div>
+        <div class="menu-buttons">
+          <button id="btn-retry" class="btn btn-primary">↻ RETRY LEVEL</button>
+          <button id="btn-go-levels" class="btn btn-secondary">◫ LEVEL SELECT</button>
+          <button id="btn-go-menu" class="btn btn-ghost">⌂ MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAME COMPLETED ==================== -->
+    <section id="screen-game-complete" class="overlay-screen hidden" aria-label="Game Completed">
+      <div class="panel victory-panel">
+        <div class="status-pill success">ALL SECTORS SECURED</div>
+        <h2 class="neon-cyan">REACTOR MASTERED</h2>
+        <p class="panel-sub">You stabilized every sector and prevented the final meltdown!</p>
+        <div class="stats-grid">
+          <div class="stat-box"><span>FINAL SCORE</span><strong id="gc-score">0</strong></div>
+          <div class="stat-box"><span>BEST SCORE</span><strong id="gc-best">0</strong></div>
+        </div>
+        <div class="menu-buttons">
+          <button id="btn-gc-levels" class="btn btn-primary">◫ REPLAY ANY LEVEL</button>
+          <button id="btn-gc-menu" class="btn btn-ghost">⌂ MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="patterns.js"></script>
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+</body>
+
+</html>
