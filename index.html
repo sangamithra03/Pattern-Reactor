@@ -257,22 +257,34 @@
 
     <!-- ==================== LEVEL COMPLETED ==================== -->
     <section id="screen-level-complete" class="overlay-screen hidden" aria-label="Level Completed">
-      <div class="panel">
+      <div class="panel level-complete-panel">
         <div class="status-pill success">SECTOR STABILIZED</div>
         <h2 id="lc-title" class="neon-cyan">LEVEL 1 COMPLETE</h2>
         <div class="stats-grid">
-          <div class="stat-box"><span>SCORE</span><strong id="lc-score">0</strong></div>
+          <div class="stat-box"><span>LEVEL SCORE</span><strong id="lc-score">0</strong></div>
           <div class="stat-box"><span>TIME BONUS</span><strong id="lc-time-bonus">+0</strong></div>
           <div class="stat-box"><span>PERFECT BONUS</span><strong id="lc-perfect-bonus">+0</strong></div>
           <div class="stat-box"><span>STABILITY</span><strong id="lc-stability">100%</strong></div>
         </div>
         <div class="menu-buttons">
-          <button id="btn-next-level" class="btn btn-primary">NEXT LEVEL ▶</button>
+          <button id="btn-next-level" class="btn btn-primary btn-play-hero">CONTINUE ▶</button>
           <button id="btn-lc-replay" class="btn btn-secondary">↻ REPLAY</button>
           <button id="btn-lc-menu" class="btn btn-ghost">⌂ MAIN MENU</button>
         </div>
       </div>
     </section>
+
+    <!-- ==================== LEVEL TRANSITION BANNER ==================== -->
+    <div id="level-transition" class="level-transition hidden" aria-live="polite" aria-hidden="true">
+      <div class="level-transition-card">
+        <div class="transition-eyebrow">INITIALIZING NEXT SECTOR</div>
+        <div id="lt-sector" class="transition-sector">SECTOR 02</div>
+        <div id="lt-name" class="transition-name">Energy Synchronization</div>
+        <div class="transition-bar-track">
+          <div class="transition-bar-fill"></div>
+        </div>
+      </div>
+    </div>
 
     <!-- ==================== GAME OVER (MELTDOWN) ==================== -->
     <section id="screen-game-over" class="overlay-screen hidden" aria-label="Reactor Meltdown">

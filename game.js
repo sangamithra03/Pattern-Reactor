@@ -20,10 +20,15 @@
 
   // ==================== DOM REFERENCES ====================
   const appShell = document.getElementById('app');
+  const gameWorkspaceEl = document.getElementById('game-workspace');
   const reactorStage = document.getElementById('reactor-stage');
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
   const screenFx = document.getElementById('screen-fx');
+  const levelTransitionEl = document.getElementById('level-transition');
+  const ltSectorEl = document.getElementById('lt-sector');
+  const ltNameEl = document.getElementById('lt-name');
+  const btnNextLevel = document.getElementById('btn-next-level');
 
   const hudEl = document.getElementById('hud');
   const gameplayUiEl = document.getElementById('gameplay-ui');
@@ -122,6 +127,8 @@
   let activeTargetIndex = 0;
   let isResolvingTile = false;
   let tileTransitionTimer = null;
+  let isLevelTransitioning = false;
+  let levelTransitionTimer = null;
 
   // Canvas & Entities
   let width = 800;
@@ -300,9 +307,22 @@
     shockwaves = [];
     pointer.hitCooldown = 0;
     isResolvingTile = false;
+    isLevelTransitioning = false;
     if (tileTransitionTimer) {
       clearTimeout(tileTransitionTimer);
       tileTransitionTimer = null;
+    }
+    if (levelTransitionTimer) {
+      clearTimeout(levelTransitionTimer);
+      levelTransitionTimer = null;
+    }
+    if (levelTransitionEl) levelTransitionEl.classList.add('hidden');
+    if (btnNextLevel) btnNextLevel.disabled = false;
+
+    if (gameWorkspaceEl) {
+      gameWorkspaceEl.classList.remove('workspace-enter');
+      void gameWorkspaceEl.offsetWidth;
+      gameWorkspaceEl.classList.add('workspace-enter');
     }
 
     levelTitleBadge.textContent = `LEVEL ${cfg.id} — ${cfg.name.toUpperCase()}`;
@@ -586,7 +606,7 @@
       const delayMs = prefersReducedMotion ? 50 : 200;
       tileTransitionTimer = setTimeout(() => {
         tileTransitionTimer = null;
-        if (gameState !== STATES.PLAYING) return;
+        if (gameState !== STATES.PLAYING || isLevelTransitioning) return;
 
         if (patternsCompleted >= cfg.patternsRequired) {
           completeLevel();
@@ -651,6 +671,9 @@
   }
 
   function completeLevel() {
+    if (gameState !== STATES.PLAYING || isLevelTransitioning) return;
+    isLevelTransitioning = true;
+
     window.ReactorAudio.playLevelComplete();
     cores.forEach((_, idx) => triggerCoreReaction(idx, 'complete'));
     if (window.ReactorBackground) window.ReactorBackground.trigger('complete');
@@ -674,25 +697,45 @@
     }
     persistSave();
 
-    if (cfg.id === 8) {
-      document.getElementById('gc-score').textContent = totalScore.toLocaleString();
-      document.getElementById('gc-best').textContent = saveData.bestScore.toLocaleString();
-      setState(STATES.GAME_COMPLETED);
-    } else {
-      document.getElementById('lc-title').textContent = `LEVEL ${cfg.id} COMPLETE`;
-      document.getElementById('lc-score').textContent = levelScore.toLocaleString();
-      document.getElementById('lc-time-bonus').textContent = `+${timeBonus}`;
-      document.getElementById('lc-perfect-bonus').textContent = `+${perfectBonus}`;
-      document.getElementById('lc-stability').textContent = `${Math.round(stability)}%`;
-      setState(STATES.LEVEL_COMPLETED);
-    }
+    const burstDelay = prefersReducedMotion ? 60 : 320;
+    levelTransitionTimer = setTimeout(() => {
+      levelTransitionTimer = null;
+      isLevelTransitioning = false;
+
+      if (cfg.id === 8) {
+        document.getElementById('gc-score').textContent = totalScore.toLocaleString();
+        document.getElementById('gc-best').textContent = saveData.bestScore.toLocaleString();
+        setState(STATES.GAME_COMPLETED);
+      } else {
+        document.getElementById('lc-title').textContent = `LEVEL ${cfg.id} COMPLETE`;
+        document.getElementById('lc-score').textContent = levelScore.toLocaleString();
+        document.getElementById('lc-time-bonus').textContent = `+${timeBonus}`;
+        document.getElementById('lc-perfect-bonus').textContent = `+${perfectBonus}`;
+        document.getElementById('lc-stability').textContent = `${Math.round(stability)}%`;
+        if (btnNextLevel) btnNextLevel.disabled = false;
+        setState(STATES.LEVEL_COMPLETED);
+      }
+    }, burstDelay);
   }
 
   function triggerGameOver(reason) {
     isResolvingTile = false;
+    isLevelTransitioning = false;
     if (tileTransitionTimer) {
       clearTimeout(tileTransitionTimer);
       tileTransitionTimer = null;
+    }
+    if (levelTransitionTimer) {
+      clearTimeout(levelTransitionTimer);
+      levelTransitionTimer = null;
+    }
+    if (levelTransitionEl) levelTransitionEl.classList.add('hidden');
+    if (btnNextLevel) btnNextLevel.disabled = false;
+
+    if (gameWorkspaceEl) {
+      gameWorkspaceEl.classList.remove('workspace-enter');
+      void gameWorkspaceEl.offsetWidth;
+      gameWorkspaceEl.classList.add('workspace-enter');
     }
     window.ReactorAudio.playMeltdown();
     triggerFlash('fx-meltdown');
@@ -876,7 +919,7 @@
       if (s.alpha <= 0) shockwaves.splice(i, 1);
     }
 
-    if (gameState !== STATES.PLAYING) return;
+    if (gameState !== STATES.PLAYING || isLevelTransitioning) return;
 
     const cfg = window.REACTOR_LEVELS[currentLevelIndex];
 
@@ -1553,9 +1596,37 @@
   });
 
   // Level Completed / Game Over / Game Completed buttons
-  document.getElementById('btn-next-level').addEventListener('click', () => {
+  btnNextLevel.addEventListener('click', () => {
+    if (isLevelTransitioning || gameState !== STATES.LEVEL_COMPLETED) return;
+    isLevelTransitioning = true;
+    btnNextLevel.disabled = true;
     window.ReactorAudio.playClick();
-    startLevel(Math.min(7, currentLevelIndex + 1), true);
+
+    const nextIdx = Math.min(7, currentLevelIndex + 1);
+    const nextCfg = window.REACTOR_LEVELS[nextIdx];
+
+    if (levelTransitionEl && nextCfg) {
+      screens.LEVEL_COMPLETED.classList.add('hidden');
+      ltSectorEl.textContent = `SECTOR 0${nextCfg.id}`;
+      ltNameEl.textContent = nextCfg.name;
+      levelTransitionEl.classList.remove('hidden');
+
+      const fill = levelTransitionEl.querySelector('.transition-bar-fill');
+      if (fill) {
+        fill.style.animation = 'none';
+        void fill.offsetWidth;
+        fill.style.animation = '';
+      }
+
+      const waitMs = prefersReducedMotion ? 100 : 540;
+      levelTransitionTimer = setTimeout(() => {
+        levelTransitionTimer = null;
+        levelTransitionEl.classList.add('hidden');
+        startLevel(nextIdx, true);
+      }, waitMs);
+    } else {
+      startLevel(nextIdx, true);
+    }
   });
   document.getElementById('btn-lc-replay').addEventListener('click', () => {
     window.ReactorAudio.playClick();
