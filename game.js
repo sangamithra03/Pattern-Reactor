@@ -535,6 +535,7 @@
       window.ReactorAudio.playCorrect();
       triggerFlash('fx-success');
       flashBoard('board-correct');
+      if (window.ReactorBackground) window.ReactorBackground.trigger('select');
 
       // Highlight selected & completed tiles
       choiceButtons.forEach((btn, idx) => {
@@ -597,6 +598,7 @@
       triggerFlash('fx-error');
       flashBoard('board-wrong');
       triggerShake();
+      if (window.ReactorBackground) window.ReactorBackground.trigger('error');
 
       if (clickedBtn) {
         clickedBtn.disabled = true;
@@ -635,6 +637,7 @@
   function completeLevel() {
     window.ReactorAudio.playLevelComplete();
     cores.forEach((_, idx) => triggerCoreReaction(idx, 'complete'));
+    if (window.ReactorBackground) window.ReactorBackground.trigger('complete');
     const cfg = window.REACTOR_LEVELS[currentLevelIndex];
 
     const timeBonus = Math.round(timeRemaining * 5);
