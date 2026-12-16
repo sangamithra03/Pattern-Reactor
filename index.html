@@ -10,17 +10,22 @@
 
 <body>
   <div id="app" class="app-shell">
-    <!-- Full-viewport responsive Canvas 2D scene (renders menu background + gameplay) -->
-    <canvas id="game-canvas" aria-label="Pattern Reactor Game Canvas"></canvas>
+    <!-- Subtle futuristic background grid & ambient glow -->
+    <div class="bg-grid-fx" aria-hidden="true"></div>
 
     <!-- Screen flash overlay for feedback (green glow / red flash / meltdown) -->
     <div id="screen-fx" class="screen-fx" aria-hidden="true"></div>
 
-    <!-- ==================== HUD (PLAYING / PAUSED) ==================== -->
+    <!-- ==================== HUD / GAME HEADER (PLAYING / PAUSED) ==================== -->
     <header id="hud" class="hud hidden" aria-label="Game Heads-Up Display">
-      <div class="hud-left">
+      <div class="hud-brand">
+        <span class="hud-brand-dot" aria-hidden="true"></span>
+        <span class="hud-brand-title">PATTERN REACTOR</span>
+      </div>
+
+      <div class="hud-stats-group">
         <div class="hud-badge">
-          <span class="hud-label">LEVEL</span>
+          <span class="hud-label">SECTOR</span>
           <span id="hud-level" class="hud-value neon-cyan">1 / 8</span>
         </div>
         <div class="hud-badge">
@@ -31,21 +36,6 @@
           <span class="hud-label">STREAK</span>
           <span id="hud-streak" class="hud-value neon-purple">0x</span>
         </div>
-      </div>
-
-      <div class="hud-center">
-        <div class="stability-panel">
-          <div class="stability-header">
-            <span class="hud-label">REACTOR STABILITY</span>
-            <span id="hud-stability-text" class="hud-value">100%</span>
-          </div>
-          <div class="stability-bar-track">
-            <div id="hud-stability-bar" class="stability-bar-fill" style="width: 100%"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="hud-right">
         <div class="hud-badge">
           <span class="hud-label">PATTERNS</span>
           <span id="hud-patterns" class="hud-value neon-cyan">0 / 4</span>
@@ -58,45 +48,78 @@
           <span class="hud-label">TIME</span>
           <span id="hud-timer" class="hud-value">01:30</span>
         </div>
-        <div class="hud-controls">
-          <button id="btn-hud-sound" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
-          <button id="btn-hud-pause" class="icon-btn" title="Pause Game (P / Esc)" aria-label="Pause Game">⏸</button>
-          <button id="btn-hud-restart" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">↻</button>
+      </div>
+
+      <div class="hud-stability-wrap">
+        <div class="stability-panel">
+          <div class="stability-header">
+            <span class="hud-label">CORE STABILITY</span>
+            <span id="hud-stability-warning" class="stability-warning hidden">⚠ CRITICAL</span>
+            <span id="hud-stability-text" class="hud-value">100%</span>
+          </div>
+          <div class="stability-bar-track">
+            <div id="hud-stability-bar" class="stability-bar-fill" style="width: 100%"></div>
+          </div>
         </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="btn-hud-sound" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-hud-pause" class="icon-btn" title="Pause Game (P / Esc)" aria-label="Pause Game">⏸</button>
+        <button id="btn-hud-restart" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">↻</button>
       </div>
     </header>
 
-    <!-- Level Instruction Banner + Pattern Target Dock during Gameplay -->
-    <section id="gameplay-ui" class="gameplay-ui hidden">
-      <div id="level-banner" class="level-banner">
-        <span id="level-title-badge" class="level-title-badge">LEVEL 1 — REACTOR ACTIVATION</span>
-        <span id="level-instruction-text" class="level-instruction-text">Select the missing element to stabilize the
-          core.</span>
-      </div>
+    <!-- ==================== MAIN 2D GAMEPLAY WORKSPACE ==================== -->
+    <main id="game-workspace" class="game-workspace">
+      <!-- 2D Reactor Canvas Stage -->
+      <section id="reactor-stage" class="reactor-stage" aria-label="Reactor Containment Chamber">
+        <canvas id="game-canvas" aria-label="Pattern Reactor Game Canvas"></canvas>
+      </section>
 
-      <!-- Simultaneous Target Core Tabs (for Multi-Core / Multi-Target Levels) -->
-      <div id="target-tabs" class="target-tabs hidden" role="tablist" aria-label="Reactor Pattern Targets"></div>
+      <!-- Pattern Game Board & Controls (Visible during Gameplay) -->
+      <section id="gameplay-ui" class="gameplay-ui hidden" aria-label="Pattern Game Board">
+        <div id="level-banner" class="level-banner">
+          <span id="level-title-badge" class="level-title-badge">LEVEL 1 — REACTOR ACTIVATION</span>
+          <span id="level-instruction-text" class="level-instruction-text">Select the missing element to stabilize the core.</span>
+        </div>
 
-      <!-- Active Pattern Sequence Display -->
-      <div id="pattern-panel" class="pattern-panel">
-        <div id="pattern-hint" class="pattern-hint">Identify the next element in the sequence</div>
-        <div id="pattern-sequence" class="pattern-sequence" aria-live="polite"></div>
-      </div>
+        <!-- Simultaneous Target Core Tabs (for Multi-Core / Multi-Target Levels) -->
+        <div id="target-tabs" class="target-tabs hidden" role="tablist" aria-label="Reactor Pattern Targets"></div>
 
-      <!-- Answer Choice Buttons -->
-      <div id="choices-panel" class="choices-panel" aria-label="Pattern Answer Choices"></div>
-    </section>
+        <!-- Active Pattern Energy-Cell Board -->
+        <div id="pattern-panel" class="pattern-panel">
+          <div class="pattern-panel-header">
+            <span class="panel-chip">ENERGY SEQUENCE</span>
+            <span id="pattern-hint" class="pattern-hint">Identify the next element in the sequence</span>
+          </div>
+          <div id="pattern-sequence" class="pattern-sequence" aria-live="polite"></div>
+        </div>
+
+        <!-- Glowing Energy-Cell Answer Choices -->
+        <div class="choices-wrap">
+          <div class="choices-label">SELECT MISSING ENERGY CELL</div>
+          <div id="choices-panel" class="choices-panel" aria-label="Pattern Answer Choices"></div>
+        </div>
+      </section>
+    </main>
 
     <!-- ==================== MAIN MENU ==================== -->
-    <main id="screen-menu" class="overlay-screen">
+    <section id="screen-menu" class="overlay-screen" aria-label="Main Menu">
       <div class="panel menu-panel">
         <div class="title-eyebrow">QUANTUM CONTAINMENT SYSTEM // v2.8</div>
         <h1 class="game-title">PATTERN<br /><span class="title-accent">REACTOR</span></h1>
-        <p class="game-subtitle">Decode visual sequences. Stabilize the core. Prevent meltdown.</p>
+        <p class="game-subtitle">Decode visual sequences. Stabilize the reactor core. Prevent total meltdown.</p>
 
-        <div class="best-score-pill">
-          <span class="best-label">BEST SCORE</span>
-          <span id="menu-best-score" class="best-value">0</span>
+        <div class="menu-progress-row">
+          <div class="best-score-pill">
+            <span class="best-label">BEST SCORE</span>
+            <span id="menu-best-score" class="best-value">0</span>
+          </div>
+          <div class="best-score-pill">
+            <span class="best-label">SECTORS</span>
+            <span id="menu-sectors-cleared" class="best-value">0 / 8</span>
+          </div>
         </div>
 
         <nav class="menu-buttons" aria-label="Main Menu">
@@ -107,7 +130,7 @@
           <button id="btn-menu-sound" class="btn btn-ghost">🔊 SOUND: ON</button>
         </nav>
       </div>
-    </main>
+    </section>
 
     <!-- ==================== LEVEL SELECTION ==================== -->
     <section id="screen-levels" class="overlay-screen hidden" aria-label="Level Selection">
@@ -132,7 +155,7 @@
             <div class="inst-icon neon-cyan">◈</div>
             <h3>1. Decode Patterns</h3>
             <p>Each reactor channel displays a visual sequence of colors, shapes, numbers, or rotations with one missing
-              slot (<strong>?</strong>). Identify the logical rule and pick the matching element.</p>
+              slot (<strong>?</strong>). Identify the logical rule and pick the matching energy cell.</p>
           </div>
           <div class="instruction-card">
             <div class="inst-icon neon-blue">⚡</div>
@@ -144,13 +167,13 @@
           <div class="instruction-card">
             <div class="inst-icon neon-orange">⚠</div>
             <h3>3. Avoid Energy Hazards</h3>
-            <p>In higher sectors, moving &amp; rotating energy hazards patrol the reactor chamber. Keep your cursor
+            <p>In higher sectors, moving &amp; rotating energy hazards patrol the reactor chamber. Keep your pointer
               clear of hazards inside the arena—collisions spark the core and drain stability!</p>
           </div>
           <div class="instruction-card">
             <div class="inst-icon neon-purple">⌨</div>
             <h3>4. Controls &amp; Shortcuts</h3>
-            <p><strong>Mouse / Touch:</strong> Click answer buttons or core tabs.<br />
+            <p><strong>Mouse / Touch:</strong> Tap answer cells or core tabs.<br />
               <strong>Keys 1–6:</strong> Select answer choice.<br />
               <strong>Tab / ← →:</strong> Switch active target core.<br />
               <strong>P / Esc:</strong> Pause &nbsp;|&nbsp; <strong>R:</strong> Restart &nbsp;|&nbsp;
@@ -197,6 +220,7 @@
     <!-- ==================== PAUSED ==================== -->
     <section id="screen-pause" class="overlay-screen hidden" aria-label="Game Paused">
       <div class="panel">
+        <div class="status-pill info">STASIS FIELD ACTIVE</div>
         <h2 class="neon-cyan">REACTOR PAUSED</h2>
         <p class="panel-sub">Containment field held in stasis.</p>
         <div class="menu-buttons">

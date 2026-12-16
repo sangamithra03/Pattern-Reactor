@@ -20,6 +20,7 @@
 
   // ==================== DOM REFERENCES ====================
   const appShell = document.getElementById('app');
+  const reactorStage = document.getElementById('reactor-stage');
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
   const screenFx = document.getElementById('screen-fx');
@@ -43,6 +44,7 @@
   const hudStreak = document.getElementById('hud-streak');
   const hudStabilityText = document.getElementById('hud-stability-text');
   const hudStabilityBar = document.getElementById('hud-stability-bar');
+  const hudStabilityWarning = document.getElementById('hud-stability-warning');
   const hudPatterns = document.getElementById('hud-patterns');
   const hudMistakes = document.getElementById('hud-mistakes');
   const hudTimer = document.getElementById('hud-timer');
@@ -51,11 +53,13 @@
   const levelTitleBadge = document.getElementById('level-title-badge');
   const levelInstructionText = document.getElementById('level-instruction-text');
   const targetTabsEl = document.getElementById('target-tabs');
+  const patternPanelEl = document.getElementById('pattern-panel');
   const patternHintEl = document.getElementById('pattern-hint');
   const patternSequenceEl = document.getElementById('pattern-sequence');
   const choicesPanelEl = document.getElementById('choices-panel');
 
   const menuBestScore = document.getElementById('menu-best-score');
+  const menuSectorsCleared = document.getElementById('menu-sectors-cleared');
   const btnMenuSound = document.getElementById('btn-menu-sound');
   const btnSettingSound = document.getElementById('btn-setting-sound');
   const btnSettingShake = document.getElementById('btn-setting-shake');
@@ -75,7 +79,7 @@
           shakeEnabled: parsed.shakeEnabled !== false
         };
       }
-    } catch (_) { }
+    } catch (_) {}
     return {
       bestScore: 0,
       unlockedLevel: 1,
@@ -90,7 +94,7 @@
   function persistSave() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
-    } catch (_) { }
+    } catch (_) {}
   }
 
   // ==================== GAME STATE ====================
@@ -105,12 +109,12 @@
   let mistakesMade = 0;
   let patternsCompleted = 0;
 
-  let targets = []; // Simultaneous pattern targets
+  let targets = [];
   let activeTargetIndex = 0;
 
   // Canvas & Entities
-  let width = window.innerWidth;
-  let height = window.innerHeight;
+  let width = 800;
+  let height = 300;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   let cores = [];
@@ -120,35 +124,43 @@
   let shockwaves = [];
 
   const pointer = { x: -999, y: -999, active: false, hitCooldown: 0 };
-  let meltdownTimer = 0;
   let transitionPulse = 0;
   let lastFrameTime = performance.now();
 
   // ==================== CANVAS RESIZE ====================
   function resizeCanvas() {
-    width = window.innerWidth;
-    height = window.innerHeight;
+    const rect = reactorStage.getBoundingClientRect();
+    const nextW = Math.max(260, Math.floor(rect.width || window.innerWidth));
+    const nextH = Math.max(160, Math.floor(rect.height || 240));
+    if (nextW === width && nextH === height && canvas.width > 0) return;
+
+    width = nextW;
+    height = nextH;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     if (gameState === STATES.PLAYING || gameState === STATES.PAUSED) {
       layoutCores();
+      clampEntitiesToArena();
     } else {
       layoutMenuCore();
     }
   }
 
   window.addEventListener('resize', resizeCanvas);
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(() => resizeCanvas());
+    ro.observe(reactorStage);
+  }
 
   function layoutMenuCore() {
+    const baseR = Math.max(30, Math.min(width, height) * 0.22);
     cores = [{
       x: width / 2,
       y: height / 2,
-      radius: Math.min(width, height) * 0.14,
+      radius: baseR,
       angle: 0,
       pulse: 0,
       label: 'CORE'
@@ -157,23 +169,54 @@
 
   function layoutCores() {
     const cfg = window.REACTOR_LEVELS[currentLevelIndex];
-    const cy = height * 0.41;
+    const cy = height * 0.5;
     const count = cfg.coreCount || 1;
-    const baseR = Math.min(width, height) * (count === 1 ? 0.115 : count === 2 ? 0.088 : 0.075);
+    const scaleRef = Math.min(width * 0.45, height);
+    const baseR = Math.max(
+      24,
+      scaleRef * (count === 1 ? 0.22 : count === 2 ? 0.175 : 0.15)
+    );
 
     cores = [];
     if (count === 1) {
       cores.push({ x: width / 2, y: cy, radius: baseR, angle: 0, pulse: 0, label: 'CORE A' });
     } else if (count === 2) {
-      const offset = Math.min(width * 0.2, 190);
+      const offset = Math.min(width * 0.23, 190);
       cores.push({ x: width / 2 - offset, y: cy, radius: baseR, angle: 0, pulse: 0, label: 'CORE A' });
       cores.push({ x: width / 2 + offset, y: cy, radius: baseR, angle: 1.2, pulse: 0, label: 'CORE B' });
     } else {
-      const offset = Math.min(width * 0.24, 240);
-      cores.push({ x: width / 2 - offset, y: cy + 14, radius: baseR, angle: 0, pulse: 0, label: 'CORE A' });
-      cores.push({ x: width / 2, y: cy - 36, radius: baseR, angle: 1.0, pulse: 0, label: 'CORE B' });
-      cores.push({ x: width / 2 + offset, y: cy + 14, radius: baseR, angle: 2.1, pulse: 0, label: 'CORE C' });
+      const offset = Math.min(width * 0.26, 230);
+      const yOffset = Math.min(height * 0.12, 22);
+      cores.push({ x: width / 2 - offset, y: cy + yOffset, radius: baseR, angle: 0, pulse: 0, label: 'CORE A' });
+      cores.push({ x: width / 2, y: cy - yOffset, radius: baseR, angle: 1.0, pulse: 0, label: 'CORE B' });
+      cores.push({ x: width / 2 + offset, y: cy + yOffset, radius: baseR, angle: 2.1, pulse: 0, label: 'CORE C' });
     }
+
+    // Keep orbital rotor hazards anchored to updated core positions
+    let rotorIdx = 0;
+    hazards.forEach(h => {
+      if (h.kind === 'rotor') {
+        const core = cores[rotorIdx % cores.length];
+        h.cx = core.x;
+        h.cy = core.y;
+        h.orbitRadius = Math.min(Math.min(width, height) * 0.42, core.radius + 36 + rotorIdx * 16);
+        rotorIdx++;
+      }
+    });
+  }
+
+  function clampEntitiesToArena() {
+    const pad = 16;
+    obstacles.forEach(o => {
+      o.x = Math.max(pad, Math.min(width - o.w - pad, o.x));
+      o.y = Math.max(pad, Math.min(height - o.h - pad, o.y));
+    });
+    hazards.forEach(h => {
+      if (h.kind === 'orb') {
+        h.x = Math.max(pad + h.radius, Math.min(width - pad - h.radius, h.x));
+        h.y = Math.max(pad + h.radius, Math.min(height - pad - h.radius, h.y));
+      }
+    });
   }
 
   // ==================== STATE TRANSITIONS ====================
@@ -190,6 +233,7 @@
       window.ReactorAudio.startHum();
     } else if (newState === STATES.PAUSED) {
       hudEl.classList.remove('hidden');
+      gameplayUiEl.classList.remove('hidden');
       screens.PAUSED.classList.remove('hidden');
       window.ReactorAudio.stopHum();
     } else {
@@ -199,10 +243,15 @@
       }
     }
 
+    requestAnimationFrame(resizeCanvas);
+
     if (newState === STATES.MENU) {
       layoutMenuCore();
       syncSoundButtons();
       menuBestScore.textContent = saveData.bestScore.toLocaleString();
+      if (menuSectorsCleared) {
+        menuSectorsCleared.textContent = `${saveData.completedLevels.length} / 8`;
+      }
     } else if (newState === STATES.LEVEL_SELECT) {
       renderLevelSelect();
     } else if (newState === STATES.SETTINGS) {
@@ -225,24 +274,24 @@
     mistakesLeft = cfg.maxMistakes;
     mistakesMade = 0;
     patternsCompleted = 0;
-    meltdownTimer = 0;
     transitionPulse = 1.0;
 
     particles = [];
     shockwaves = [];
     pointer.hitCooldown = 0;
 
+    levelTitleBadge.textContent = `LEVEL ${cfg.id} — ${cfg.name.toUpperCase()}`;
+    levelInstructionText.textContent = cfg.instruction;
+
+    setState(STATES.PLAYING);
+    resizeCanvas();
     layoutCores();
     spawnObstaclesAndHazards(cfg);
     initTargets(cfg);
 
-    levelTitleBadge.textContent = `LEVEL ${cfg.id} — ${cfg.name.toUpperCase()}`;
-    levelInstructionText.textContent = cfg.instruction;
-
     updateHUD();
     renderTargetTabs();
     renderActivePattern();
-    setState(STATES.PLAYING);
   }
 
   function initTargets(cfg) {
@@ -263,34 +312,35 @@
   function spawnObstaclesAndHazards(cfg) {
     obstacles = [];
     hazards = [];
-    const arenaTop = 95;
-    const arenaBottom = height - 230;
-    const arenaH = Math.max(180, arenaBottom - arenaTop);
+    const pad = 16;
+    const obsW = Math.max(36, Math.min(54, width * 0.08));
+    const obsH = Math.max(26, Math.min(40, height * 0.14));
 
     // Static obstacles (armored containment pylons)
     for (let i = 0; i < cfg.staticObstacles; i++) {
       const side = i % 2 === 0 ? -1 : 1;
-      const ox = width / 2 + side * (width * 0.27 + (i * 22));
-      const oy = arenaTop + arenaH * (0.28 + (i % 3) * 0.24);
+      const ox = width / 2 + side * (width * 0.28 + (i * 14));
+      const oy = height * (0.25 + (i % 3) * 0.25);
       obstacles.push({
-        x: Math.max(40, Math.min(width - 96, ox - 28)),
-        y: Math.max(arenaTop + 10, Math.min(arenaBottom - 56, oy - 22)),
-        w: 56,
-        h: 44
+        x: Math.max(pad, Math.min(width - obsW - pad, ox - obsW / 2)),
+        y: Math.max(pad, Math.min(height - obsH - pad, oy - obsH / 2)),
+        w: obsW,
+        h: obsH
       });
     }
 
     // Moving plasma hazards
+    const speedScale = Math.min(1, Math.max(0.65, width / 760));
     for (let i = 0; i < cfg.movingHazards; i++) {
-      const angle = (Math.PI * 2 * i) / Math.max(1, cfg.movingHazards) + 0.4;
-      const speed = cfg.hazardSpeed;
+      const angle = (Math.PI * 2 * i) / Math.max(1, cfg.movingHazards) + 0.45;
+      const speed = cfg.hazardSpeed * speedScale;
       hazards.push({
         kind: 'orb',
-        x: width * (0.2 + 0.6 * ((i + 0.5) / Math.max(1, cfg.movingHazards))),
-        y: arenaTop + 40 + (i % 2) * (arenaH * 0.5),
+        x: width * (0.18 + 0.64 * ((i + 0.5) / Math.max(1, cfg.movingHazards))),
+        y: pad + 24 + (i % 2) * Math.max(40, height - pad * 2 - 64),
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
-        radius: 15,
+        radius: Math.max(10, Math.min(14, Math.min(width, height) * 0.045)),
         rot: 0
       });
     }
@@ -302,12 +352,12 @@
         kind: 'rotor',
         cx: core.x,
         cy: core.y,
-        orbitRadius: core.radius + 58 + i * 26,
+        orbitRadius: Math.min(Math.min(width, height) * 0.42, core.radius + 36 + i * 16),
         orbitAngle: i * Math.PI,
         orbitSpeed: (i % 2 === 0 ? 1 : -1) * (1.45 + cfg.id * 0.12),
         x: core.x,
         y: core.y,
-        radius: 14,
+        radius: Math.max(10, Math.min(13, Math.min(width, height) * 0.042)),
         rot: 0
       });
     }
@@ -375,6 +425,16 @@
     });
   }
 
+  function flashBoard(cls) {
+    if (!patternPanelEl) return;
+    patternPanelEl.classList.remove('board-correct', 'board-wrong');
+    void patternPanelEl.offsetWidth;
+    patternPanelEl.classList.add(cls);
+    setTimeout(() => {
+      patternPanelEl.classList.remove(cls);
+    }, 280);
+  }
+
   // ==================== ANSWER HANDLING & SCORING ====================
   function handleChoiceSelection(choiceIdx) {
     if (gameState !== STATES.PLAYING) return;
@@ -388,9 +448,9 @@
     const chosenKey = window.PatternEngine.tokenKey(chosen);
 
     if (chosenKey === target.puzzle.answerKey) {
-      // CORRECT ANSWER
       window.ReactorAudio.playCorrect();
       triggerFlash('fx-success');
+      flashBoard('board-correct');
 
       streak++;
       const streakBonus = (streak - 1) * 20;
@@ -405,16 +465,21 @@
       if (activeCore) {
         activeCore.pulse = 1.0;
         spawnParticles(activeCore.x, activeCore.y, '#22c55e', 24);
-        shockwaves.push({ x: activeCore.x, y: activeCore.y, r: activeCore.radius, maxR: activeCore.radius * 2.4, color: '#22c55e', alpha: 0.9 });
+        shockwaves.push({
+          x: activeCore.x,
+          y: activeCore.y,
+          r: activeCore.radius,
+          maxR: activeCore.radius * 2.4,
+          color: '#22c55e',
+          alpha: 0.9
+        });
       }
 
-      // Check if all patterns in level are completed
       if (patternsCompleted >= cfg.patternsRequired) {
         completeLevel();
         return;
       }
 
-      // Replace solved target or advance to next unsolved simultaneous target
       const remainingNeeded = cfg.patternsRequired - patternsCompleted;
       const unsolvedCount = targets.filter((t, i) => i !== activeTargetIndex && !t.solved).length;
 
@@ -430,9 +495,9 @@
       renderTargetTabs();
       renderActivePattern();
     } else {
-      // INCORRECT ANSWER
       window.ReactorAudio.playIncorrect();
       triggerFlash('fx-error');
+      flashBoard('board-wrong');
       triggerShake();
 
       streak = 0;
@@ -500,11 +565,17 @@
     window.ReactorAudio.playMeltdown();
     triggerFlash('fx-meltdown');
     triggerShake();
-    meltdownTimer = 1.0;
 
     cores.forEach(c => {
       spawnParticles(c.x, c.y, '#f97316', 45);
-      shockwaves.push({ x: c.x, y: c.y, r: c.radius, maxR: c.radius * 4, color: '#ef4444', alpha: 1 });
+      shockwaves.push({
+        x: c.x,
+        y: c.y,
+        r: c.radius,
+        maxR: c.radius * 4,
+        color: '#ef4444',
+        alpha: 1
+      });
     });
 
     if (totalScore > saveData.bestScore) {
@@ -538,8 +609,12 @@
     hudStabilityBar.classList.remove('warn', 'critical');
     if (pct <= 30) {
       hudStabilityBar.classList.add('critical');
+      if (hudStabilityWarning) hudStabilityWarning.classList.remove('hidden');
     } else if (pct <= 60) {
       hudStabilityBar.classList.add('warn');
+      if (hudStabilityWarning) hudStabilityWarning.classList.add('hidden');
+    } else if (hudStabilityWarning) {
+      hudStabilityWarning.classList.add('hidden');
     }
   }
 
@@ -560,7 +635,7 @@
   function spawnParticles(x, y, color, count) {
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
-      const spd = 40 + Math.random() * 180;
+      const spd = 40 + Math.random() * 170;
       particles.push({
         x,
         y,
@@ -568,7 +643,7 @@
         vy: Math.sin(a) * spd,
         life: 0.45 + Math.random() * 0.45,
         maxLife: 0.9,
-        size: 2 + Math.random() * 3.5,
+        size: 2 + Math.random() * 3.2,
         color
       });
     }
@@ -594,16 +669,15 @@
   function update(dt) {
     if (transitionPulse > 0) transitionPulse = Math.max(0, transitionPulse - dt * 1.5);
 
-    // Ambient particles
-    if (Math.random() < 0.32 && cores.length > 0) {
+    if (Math.random() < 0.34 && cores.length > 0) {
       const c = cores[Math.floor(Math.random() * cores.length)];
       const a = Math.random() * Math.PI * 2;
-      const r = c.radius + 10 + Math.random() * 25;
+      const r = c.radius + 8 + Math.random() * 22;
       particles.push({
         x: c.x + Math.cos(a) * r,
         y: c.y + Math.sin(a) * r,
         vx: Math.cos(a) * 18,
-        vy: Math.sin(a) * 18 - 12,
+        vy: Math.sin(a) * 18 - 10,
         life: 0.8,
         maxLife: 0.8,
         size: 2,
@@ -611,13 +685,11 @@
       });
     }
 
-    // Update cores rotation & pulse
     cores.forEach((c, idx) => {
       c.angle += dt * (0.8 + idx * 0.25) * (stability < 35 ? 1.8 : 1);
       if (c.pulse > 0) c.pulse = Math.max(0, c.pulse - dt * 2.2);
     });
 
-    // Update particles
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.x += p.vx * dt;
@@ -626,7 +698,6 @@
       if (p.life <= 0) particles.splice(i, 1);
     }
 
-    // Update shockwaves
     for (let i = shockwaves.length - 1; i >= 0; i--) {
       const s = shockwaves[i];
       s.r += (s.maxR - s.r) * dt * 4.5;
@@ -638,7 +709,6 @@
 
     const cfg = window.REACTOR_LEVELS[currentLevelIndex];
 
-    // Countdown & stability drain
     timeRemaining -= dt;
     stability -= cfg.stabilityDrainPerSec * dt;
 
@@ -662,7 +732,6 @@
       return;
     }
 
-    // Changing pattern sequences mechanic (Levels 4 & 8)
     if (cfg.changingPatterns) {
       targets.forEach((t, idx) => {
         if (t.solved) return;
@@ -677,9 +746,7 @@
       });
     }
 
-    // Update hazards & collisions
-    const arenaTop = 86;
-    const arenaBottom = Math.max(arenaTop + 140, height - 220);
+    const pad = 16;
     if (pointer.hitCooldown > 0) pointer.hitCooldown = Math.max(0, pointer.hitCooldown - dt);
 
     hazards.forEach(h => {
@@ -688,12 +755,11 @@
         h.x += h.vx * dt;
         h.y += h.vy * dt;
 
-        if (h.x - h.radius < 24) { h.x = 24 + h.radius; h.vx *= -1; }
-        if (h.x + h.radius > width - 24) { h.x = width - 24 - h.radius; h.vx *= -1; }
-        if (h.y - h.radius < arenaTop) { h.y = arenaTop + h.radius; h.vy *= -1; }
-        if (h.y + h.radius > arenaBottom) { h.y = arenaBottom - h.radius; h.vy *= -1; }
+        if (h.x - h.radius < pad) { h.x = pad + h.radius; h.vx *= -1; }
+        if (h.x + h.radius > width - pad) { h.x = width - pad - h.radius; h.vx *= -1; }
+        if (h.y - h.radius < pad) { h.y = pad + h.radius; h.vy *= -1; }
+        if (h.y + h.radius > height - pad) { h.y = height - pad - h.radius; h.vy *= -1; }
 
-        // Bounce off static obstacles
         obstacles.forEach(o => {
           if (circleRectCollide(h.x, h.y, h.radius, o.x, o.y, o.w, o.h)) {
             const cx = o.x + o.w / 2;
@@ -712,8 +778,7 @@
         h.y = h.cy + Math.sin(h.orbitAngle) * h.orbitRadius;
       }
 
-      // Pointer / Stabilizer Probe collision
-      if (pointer.active && pointer.hitCooldown <= 0 && pointer.y < arenaBottom) {
+      if (pointer.active && pointer.hitCooldown <= 0) {
         if (circleCircleCollide(pointer.x, pointer.y, 12, h.x, h.y, h.radius)) {
           pointer.hitCooldown = 1.1;
           stability = Math.max(0, stability - 7);
@@ -731,11 +796,11 @@
   function render() {
     ctx.clearRect(0, 0, width, height);
 
-    // Background futuristic grid
+    // Arena grid
     ctx.save();
-    ctx.strokeStyle = 'rgba(0, 240, 255, 0.05)';
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.055)';
     ctx.lineWidth = 1;
-    const grid = 48;
+    const grid = 40;
     for (let x = 0; x < width; x += grid) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
@@ -750,10 +815,10 @@
     }
     ctx.restore();
 
-    // Draw energy conduits between multiple cores
+    // Energy conduits between multiple cores
     if (cores.length > 1) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(59, 130, 246, 0.35)';
+      ctx.strokeStyle = 'rgba(59, 130, 246, 0.42)';
       ctx.lineWidth = 3;
       ctx.setLineDash([8, 8]);
       ctx.beginPath();
@@ -766,7 +831,7 @@
       ctx.restore();
     }
 
-    // Draw Reactor Cores
+    // Reactor Cores
     cores.forEach((c, idx) => {
       const isSelected = gameState === STATES.PLAYING && idx === activeTargetIndex % cores.length;
       const coreColor = gameState === STATES.GAME_OVER
@@ -779,7 +844,6 @@
 
       const r = c.radius * (1 + c.pulse * 0.16);
 
-      // Outer glow
       const grad = ctx.createRadialGradient(c.x, c.y, r * 0.2, c.x, c.y, r * 1.9);
       grad.addColorStop(0, `${coreColor}66`);
       grad.addColorStop(0.5, `${coreColor}22`);
@@ -789,13 +853,12 @@
       ctx.arc(c.x, c.y, r * 1.9, 0, Math.PI * 2);
       ctx.fill();
 
-      // Rotating containment rings
       ctx.save();
       ctx.translate(c.x, c.y);
       ctx.rotate(c.angle);
       ctx.strokeStyle = isSelected ? '#ffffff' : coreColor;
       ctx.lineWidth = isSelected ? 3 : 2;
-      ctx.setLineDash([16, 10]);
+      ctx.setLineDash([14, 9]);
       ctx.beginPath();
       ctx.arc(0, 0, r * 1.28, 0, Math.PI * 2);
       ctx.stroke();
@@ -803,13 +866,12 @@
       ctx.rotate(-c.angle * 2.1);
       ctx.strokeStyle = '#a855f7';
       ctx.lineWidth = 2;
-      ctx.setLineDash([8, 12]);
+      ctx.setLineDash([7, 10]);
       ctx.beginPath();
       ctx.arc(0, 0, r * 1.52, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
 
-      // Inner plasma sphere
       const innerGrad = ctx.createRadialGradient(c.x - r * 0.25, c.y - r * 0.25, r * 0.1, c.x, c.y, r);
       innerGrad.addColorStop(0, '#ffffff');
       innerGrad.addColorStop(0.35, coreColor);
@@ -821,37 +883,38 @@
 
       if (gameState === STATES.PLAYING && cores.length > 1) {
         ctx.fillStyle = isSelected ? '#00f0ff' : '#94a3b8';
-        ctx.font = 'bold 12px Consolas, monospace';
+        ctx.font = 'bold 11px Consolas, monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(c.label, c.x, c.y + r * 1.85);
+        ctx.fillText(c.label, c.x, Math.min(height - 6, c.y + r * 1.85));
       }
     });
 
-    // Draw Static Obstacles (armored containment pylons)
+    // Static Obstacles & Hazards
     if (gameState === STATES.PLAYING || gameState === STATES.PAUSED) {
       obstacles.forEach(o => {
         ctx.save();
-        ctx.fillStyle = 'rgba(15, 27, 56, 0.9)';
+        ctx.fillStyle = 'rgba(15, 27, 56, 0.92)';
         ctx.strokeStyle = '#3b82f6';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(o.x, o.y, o.w, o.h, 8);
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(o.x, o.y, o.w, o.h, 8);
+        } else {
+          ctx.rect(o.x, o.y, o.w, o.h);
+        }
         ctx.fill();
         ctx.stroke();
 
-        // Hazard stripe accent
-        ctx.fillStyle = 'rgba(0, 240, 255, 0.35)';
-        ctx.fillRect(o.x + 8, o.y + o.h / 2 - 2, o.w - 16, 4);
+        ctx.fillStyle = 'rgba(0, 240, 255, 0.4)';
+        ctx.fillRect(o.x + 6, o.y + o.h / 2 - 2, o.w - 12, 4);
         ctx.restore();
       });
 
-      // Draw Moving & Rotating Hazards
       hazards.forEach(h => {
         ctx.save();
         ctx.translate(h.x, h.y);
         ctx.rotate(h.rot);
 
-        // Glow
         const hg = ctx.createRadialGradient(0, 0, 2, 0, 0, h.radius * 1.8);
         hg.addColorStop(0, 'rgba(249, 115, 22, 0.9)');
         hg.addColorStop(1, 'transparent');
@@ -860,10 +923,9 @@
         ctx.arc(0, 0, h.radius * 1.8, 0, Math.PI * 2);
         ctx.fill();
 
-        // Sprite-like spiked energy core
         ctx.fillStyle = h.kind === 'rotor' ? '#ef4444' : '#f97316';
         ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         for (let i = 0; i < 8; i++) {
           const ang = (i * Math.PI) / 4;
@@ -877,8 +939,7 @@
         ctx.restore();
       });
 
-      // Draw player stabilizer probe reticle
-      if (pointer.active && pointer.y < height - 210) {
+      if (pointer.active) {
         ctx.save();
         ctx.strokeStyle = pointer.hitCooldown > 0 ? '#ef4444' : '#00f0ff';
         ctx.lineWidth = 1.8;
@@ -889,7 +950,6 @@
       }
     }
 
-    // Shockwaves
     shockwaves.forEach(s => {
       ctx.save();
       ctx.strokeStyle = s.color;
@@ -901,7 +961,6 @@
       ctx.restore();
     });
 
-    // Particles
     particles.forEach(p => {
       ctx.save();
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
@@ -912,7 +971,6 @@
       ctx.restore();
     });
 
-    // Level Transition Pulse Overlay
     if (transitionPulse > 0) {
       ctx.save();
       ctx.fillStyle = `rgba(0, 240, 255, ${transitionPulse * 0.16})`;
@@ -979,16 +1037,36 @@
   }
 
   // ==================== INPUT LISTENERS ====================
-  canvas.addEventListener('mousemove', e => {
+  function updatePointerPos(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
-    pointer.x = e.clientX - rect.left;
-    pointer.y = e.clientY - rect.top;
+    pointer.x = clientX - rect.left;
+    pointer.y = clientY - rect.top;
     pointer.active = true;
+  }
+
+  canvas.addEventListener('mousemove', e => {
+    updatePointerPos(e.clientX, e.clientY);
   });
 
   canvas.addEventListener('mouseleave', () => {
     pointer.active = false;
   });
+
+  canvas.addEventListener('touchstart', e => {
+    if (e.touches && e.touches[0]) {
+      updatePointerPos(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: true });
+
+  canvas.addEventListener('touchmove', e => {
+    if (e.touches && e.touches[0]) {
+      updatePointerPos(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: true });
+
+  canvas.addEventListener('touchend', () => {
+    pointer.active = false;
+  }, { passive: true });
 
   canvas.addEventListener('click', e => {
     if (gameState !== STATES.PLAYING || cores.length <= 1) return;
@@ -996,7 +1074,7 @@
     const cx = e.clientX - rect.left;
     const cy = e.clientY - rect.top;
     cores.forEach((c, idx) => {
-      if (circleCircleCollide(cx, cy, 4, c.x, c.y, c.radius * 1.6)) {
+      if (circleCircleCollide(cx, cy, 8, c.x, c.y, c.radius * 1.6)) {
         window.ReactorAudio.playClick();
         activeTargetIndex = idx % targets.length;
         renderTargetTabs();
@@ -1084,7 +1162,13 @@
     window.ReactorAudio.playClick();
   });
   document.getElementById('btn-reset-progress').addEventListener('click', () => {
-    saveData = { bestScore: 0, unlockedLevel: 1, completedLevels: [], soundEnabled: saveData.soundEnabled, shakeEnabled: saveData.shakeEnabled };
+    saveData = {
+      bestScore: 0,
+      unlockedLevel: 1,
+      completedLevels: [],
+      soundEnabled: saveData.soundEnabled,
+      shakeEnabled: saveData.shakeEnabled
+    };
     persistSave();
     window.ReactorAudio.playClick();
     setState(STATES.MENU);
