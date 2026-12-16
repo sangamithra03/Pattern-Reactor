@@ -113,6 +113,8 @@
 
   let targets = [];
   let activeTargetIndex = 0;
+  let isResolvingTile = false;
+  let tileTransitionTimer = null;
 
   // Canvas & Entities
   let width = 800;
@@ -288,6 +290,11 @@
     particles = [];
     shockwaves = [];
     pointer.hitCooldown = 0;
+    isResolvingTile = false;
+    if (tileTransitionTimer) {
+      clearTimeout(tileTransitionTimer);
+      tileTransitionTimer = null;
+    }
 
     levelTitleBadge.textContent = `LEVEL ${cfg.id} — ${cfg.name.toUpperCase()}`;
     levelInstructionText.textContent = cfg.instruction;
@@ -462,15 +469,18 @@
     const target = targets[activeTargetIndex];
     if (!target) return;
 
+    isResolvingTile = false;
+    patternSequenceEl.classList.remove('sequence-complete');
+
     const puzzle = target.puzzle;
     patternHintEl.textContent = `${target.label}: ${puzzle.hint}`;
 
     patternSequenceEl.innerHTML = puzzle.sequence
       .map((tok, idx) => {
         if (idx === puzzle.missingIndex) {
-          return `<div class="pattern-slot missing">?</div>`;
+          return `<div class="pattern-slot missing" style="--tile-idx:${idx}">?</div>`;
         }
-        return `<div class="pattern-slot">${window.PatternEngine.renderTokenHTML(tok)}</div>`;
+        return `<div class="pattern-slot" style="--tile-idx:${idx}">${window.PatternEngine.renderTokenHTML(tok)}</div>`;
       })
       .join('');
 
@@ -506,20 +516,42 @@
 
   // ==================== ANSWER HANDLING & SCORING ====================
   function handleChoiceSelection(choiceIdx) {
-    if (gameState !== STATES.PLAYING) return;
+    if (gameState !== STATES.PLAYING || isResolvingTile) return;
     const target = targets[activeTargetIndex];
     if (!target || target.solved) return;
 
     const chosen = target.puzzle.choices[choiceIdx];
     if (!chosen) return;
 
+    const choiceButtons = Array.from(choicesPanelEl.querySelectorAll('.choice-btn'));
+    const clickedBtn = choiceButtons[choiceIdx];
+    if (clickedBtn && clickedBtn.disabled) return;
+
     const cfg = window.REACTOR_LEVELS[currentLevelIndex];
     const chosenKey = window.PatternEngine.tokenKey(chosen);
 
     if (chosenKey === target.puzzle.answerKey) {
+      isResolvingTile = true;
       window.ReactorAudio.playCorrect();
       triggerFlash('fx-success');
       flashBoard('board-correct');
+
+      // Highlight selected & completed tiles
+      choiceButtons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === choiceIdx) {
+          btn.classList.add('is-selected', 'tile-correct');
+        } else {
+          btn.classList.add('tile-disabled');
+        }
+      });
+
+      const missingSlot = patternSequenceEl.querySelector('.pattern-slot.missing');
+      if (missingSlot) {
+        missingSlot.innerHTML = window.PatternEngine.renderTokenHTML(chosen);
+        missingSlot.classList.add('tile-correct');
+      }
+      patternSequenceEl.classList.add('sequence-complete');
 
       streak++;
       const streakBonus = (streak - 1) * 20;
@@ -532,31 +564,50 @@
 
       const coreIdx = cores.length > 0 ? activeTargetIndex % cores.length : 0;
       triggerCoreReaction(coreIdx, 'correct');
+      updateHUD();
 
-      if (patternsCompleted >= cfg.patternsRequired) {
-        completeLevel();
-        return;
-      }
+      const delayMs = prefersReducedMotion ? 50 : 200;
+      tileTransitionTimer = setTimeout(() => {
+        tileTransitionTimer = null;
+        if (gameState !== STATES.PLAYING) return;
 
-      const remainingNeeded = cfg.patternsRequired - patternsCompleted;
-      const unsolvedCount = targets.filter((t, i) => i !== activeTargetIndex && !t.solved).length;
+        if (patternsCompleted >= cfg.patternsRequired) {
+          completeLevel();
+          return;
+        }
 
-      if (remainingNeeded > unsolvedCount) {
-        target.puzzle = window.PatternEngine.generatePuzzle(cfg.patternTypes, cfg.choiceCount, cfg.allowMiddleMissing);
-        target.age = 0;
-      } else {
-        target.solved = true;
-        const nextIdx = targets.findIndex(t => !t.solved);
-        if (nextIdx !== -1) activeTargetIndex = nextIdx;
-      }
+        const remainingNeeded = cfg.patternsRequired - patternsCompleted;
+        const unsolvedCount = targets.filter((t, i) => i !== activeTargetIndex && !t.solved).length;
 
-      renderTargetTabs();
-      renderActivePattern();
+        if (remainingNeeded > unsolvedCount) {
+          target.puzzle = window.PatternEngine.generatePuzzle(cfg.patternTypes, cfg.choiceCount, cfg.allowMiddleMissing);
+          target.age = 0;
+        } else {
+          target.solved = true;
+          const nextIdx = targets.findIndex(t => !t.solved);
+          if (nextIdx !== -1) activeTargetIndex = nextIdx;
+        }
+
+        renderTargetTabs();
+        renderActivePattern();
+      }, delayMs);
+      return;
     } else {
       window.ReactorAudio.playIncorrect();
       triggerFlash('fx-error');
       flashBoard('board-wrong');
       triggerShake();
+
+      if (clickedBtn) {
+        clickedBtn.disabled = true;
+        clickedBtn.classList.add('tile-wrong', 'tile-disabled');
+      }
+      const missingSlot = patternSequenceEl.querySelector('.pattern-slot.missing');
+      if (missingSlot) {
+        missingSlot.classList.remove('tile-wrong');
+        void missingSlot.offsetWidth;
+        missingSlot.classList.add('tile-wrong');
+      }
 
       streak = 0;
       levelScore = Math.max(0, levelScore - 25);
@@ -619,6 +670,11 @@
   }
 
   function triggerGameOver(reason) {
+    isResolvingTile = false;
+    if (tileTransitionTimer) {
+      clearTimeout(tileTransitionTimer);
+      tileTransitionTimer = null;
+    }
     window.ReactorAudio.playMeltdown();
     triggerFlash('fx-meltdown');
     triggerShake();
