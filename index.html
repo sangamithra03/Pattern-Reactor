@@ -307,16 +307,23 @@
     <!-- ==================== GAME COMPLETED ==================== -->
     <section id="screen-game-complete" class="overlay-screen hidden" aria-label="Game Completed">
       <div class="panel victory-panel">
+        <div class="victory-reactor-wrap" aria-hidden="true">
+          <canvas id="victory-reactor-canvas" width="170" height="170"></canvas>
+        </div>
         <div class="status-pill success">ALL SECTORS SECURED</div>
-        <h2 class="neon-cyan">REACTOR MASTERED</h2>
-        <p class="panel-sub">You stabilized every sector and prevented the final meltdown!</p>
-        <div class="stats-grid">
+        <h2 class="victory-title">REACTOR STABILIZED</h2>
+        <p class="panel-sub">You stabilized every reactor sector and prevented the final meltdown!</p>
+        <div class="stats-grid victory-stats-grid">
           <div class="stat-box"><span>FINAL SCORE</span><strong id="gc-score">0</strong></div>
+          <div class="stat-box"><span>LEVELS COMPLETED</span><strong id="gc-levels-completed">8 / 8</strong></div>
           <div class="stat-box"><span>BEST SCORE</span><strong id="gc-best">0</strong></div>
         </div>
         <div class="menu-buttons">
-          <button id="btn-gc-levels" class="btn btn-primary">◫ REPLAY ANY LEVEL</button>
-          <button id="btn-gc-menu" class="btn btn-ghost">⌂ MAIN MENU</button>
+          <button id="btn-gc-play-again" class="btn btn-primary btn-play-hero">▶ PLAY AGAIN</button>
+          <div class="menu-sub-grid">
+            <button id="btn-gc-levels" class="btn btn-secondary">◫ LEVEL SELECT</button>
+            <button id="btn-gc-menu" class="btn btn-ghost">⌂ MAIN MENU</button>
+          </div>
         </div>
       </div>
     </section>

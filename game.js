@@ -72,6 +72,9 @@
   const menuSectorsCleared = document.getElementById('menu-sectors-cleared');
   const menuReactorCanvas = document.getElementById('menu-reactor-canvas');
   const menuReactorCtx = menuReactorCanvas ? menuReactorCanvas.getContext('2d') : null;
+  const victoryReactorCanvas = document.getElementById('victory-reactor-canvas');
+  const victoryReactorCtx = victoryReactorCanvas ? victoryReactorCanvas.getContext('2d') : null;
+  const btnGcPlayAgain = document.getElementById('btn-gc-play-again');
   const btnMenuSound = document.getElementById('btn-menu-sound');
   const btnSettingSound = document.getElementById('btn-setting-sound');
   const btnSettingShake = document.getElementById('btn-setting-shake');
@@ -697,14 +700,21 @@
     }
     persistSave();
 
+    const isFinalLevel = currentLevelIndex === window.REACTOR_LEVELS.length - 1;
     const burstDelay = prefersReducedMotion ? 60 : 320;
     levelTransitionTimer = setTimeout(() => {
       levelTransitionTimer = null;
       isLevelTransitioning = false;
 
-      if (cfg.id === 8) {
+      if (isFinalLevel) {
         document.getElementById('gc-score').textContent = totalScore.toLocaleString();
         document.getElementById('gc-best').textContent = saveData.bestScore.toLocaleString();
+        const gcLevelsEl = document.getElementById('gc-levels-completed');
+        if (gcLevelsEl) {
+          gcLevelsEl.textContent = `${saveData.completedLevels.length} / ${window.REACTOR_LEVELS.length}`;
+        }
+        victoryBurst = 1.0;
+        if (btnGcPlayAgain) btnGcPlayAgain.disabled = false;
         setState(STATES.GAME_COMPLETED);
       } else {
         document.getElementById('lc-title').textContent = `LEVEL ${cfg.id} COMPLETE`;
@@ -1371,6 +1381,90 @@
     menuReactorCtx.fill();
   }
 
+  let victoryBurst = 0;
+
+  function renderVictoryReactor(now) {
+    if (!victoryReactorCtx || !victoryReactorCanvas) return;
+    const w = victoryReactorCanvas.width;
+    const h = victoryReactorCanvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const t = now * 0.001 * (prefersReducedMotion ? 0.15 : 1);
+
+    if (victoryBurst > 0) {
+      victoryBurst = Math.max(0, victoryBurst - 0.018);
+    }
+
+    victoryReactorCtx.clearRect(0, 0, w, h);
+
+    // Celebratory ambient halo
+    const halo = victoryReactorCtx.createRadialGradient(cx, cy, 8, cx, cy, 78);
+    halo.addColorStop(0, 'rgba(0, 240, 255, 0.42)');
+    halo.addColorStop(0.5, 'rgba(168, 85, 247, 0.18)');
+    halo.addColorStop(1, 'transparent');
+    victoryReactorCtx.fillStyle = halo;
+    victoryReactorCtx.beginPath();
+    victoryReactorCtx.arc(cx, cy, 78, 0, Math.PI * 2);
+    victoryReactorCtx.fill();
+
+    // Expanding energy burst ring on victory entrance
+    if (victoryBurst > 0 && !prefersReducedMotion) {
+      const burstR = 26 + (1 - victoryBurst) * 54;
+      victoryReactorCtx.save();
+      victoryReactorCtx.globalAlpha = victoryBurst * 0.85;
+      victoryReactorCtx.strokeStyle = '#00f0ff';
+      victoryReactorCtx.lineWidth = 3;
+      victoryReactorCtx.beginPath();
+      victoryReactorCtx.arc(cx, cy, burstR, 0, Math.PI * 2);
+      victoryReactorCtx.stroke();
+      victoryReactorCtx.restore();
+    }
+
+    // Counter-rotating neon cyan & purple rings
+    victoryReactorCtx.save();
+    victoryReactorCtx.translate(cx, cy);
+    victoryReactorCtx.rotate(t * 1.1);
+    victoryReactorCtx.strokeStyle = '#00f0ff';
+    victoryReactorCtx.lineWidth = 2.4;
+    victoryReactorCtx.setLineDash([16, 9]);
+    victoryReactorCtx.beginPath();
+    victoryReactorCtx.arc(0, 0, 56, 0, Math.PI * 2);
+    victoryReactorCtx.stroke();
+
+    victoryReactorCtx.rotate(-t * 2.2);
+    victoryReactorCtx.strokeStyle = '#a855f7';
+    victoryReactorCtx.lineWidth = 2;
+    victoryReactorCtx.setLineDash([10, 10]);
+    victoryReactorCtx.beginPath();
+    victoryReactorCtx.arc(0, 0, 44, 0, Math.PI * 2);
+    victoryReactorCtx.stroke();
+    victoryReactorCtx.restore();
+
+    // Orbiting celebration particles
+    for (let i = 0; i < 10; i++) {
+      const a = (Math.PI * 2 * i) / 10 + t * (i % 2 === 0 ? 0.9 : -0.7);
+      const rad = 50 + (i % 3) * 10;
+      const px = cx + Math.cos(a) * rad;
+      const py = cy + Math.sin(a) * rad;
+      victoryReactorCtx.fillStyle = i % 2 === 0 ? '#00f0ff' : '#a855f7';
+      victoryReactorCtx.beginPath();
+      victoryReactorCtx.arc(px, py, 2.1, 0, Math.PI * 2);
+      victoryReactorCtx.fill();
+    }
+
+    // Stabilized core sphere
+    const pulseR = 25 + (prefersReducedMotion ? 0 : Math.sin(t * 3.5) * 2.5);
+    const coreGrad = victoryReactorCtx.createRadialGradient(cx - 6, cy - 6, 3, cx, cy, pulseR);
+    coreGrad.addColorStop(0, '#ffffff');
+    coreGrad.addColorStop(0.4, '#00f0ff');
+    coreGrad.addColorStop(0.78, '#3b82f6');
+    coreGrad.addColorStop(1, '#09142c');
+    victoryReactorCtx.fillStyle = coreGrad;
+    victoryReactorCtx.beginPath();
+    victoryReactorCtx.arc(cx, cy, pulseR, 0, Math.PI * 2);
+    victoryReactorCtx.fill();
+  }
+
   function loop(now) {
     const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
     lastFrameTime = now;
@@ -1378,6 +1472,8 @@
     render();
     if (gameState === STATES.MENU) {
       renderMenuReactor(now);
+    } else if (gameState === STATES.GAME_COMPLETED) {
+      renderVictoryReactor(now);
     }
     requestAnimationFrame(loop);
   }
@@ -1650,11 +1746,22 @@
     setState(STATES.MENU);
   });
 
+  if (btnGcPlayAgain) {
+    btnGcPlayAgain.addEventListener('click', () => {
+      if (isLevelTransitioning || gameState !== STATES.GAME_COMPLETED) return;
+      isLevelTransitioning = true;
+      btnGcPlayAgain.disabled = true;
+      window.ReactorAudio.playClick();
+      startLevel(0, false);
+    });
+  }
   document.getElementById('btn-gc-levels').addEventListener('click', () => {
+    if (isLevelTransitioning || gameState !== STATES.GAME_COMPLETED) return;
     window.ReactorAudio.playClick();
     setState(STATES.LEVEL_SELECT);
   });
   document.getElementById('btn-gc-menu').addEventListener('click', () => {
+    if (isLevelTransitioning || gameState !== STATES.GAME_COMPLETED) return;
     window.ReactorAudio.playClick();
     setState(STATES.MENU);
   });

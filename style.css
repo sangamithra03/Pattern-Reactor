@@ -1314,6 +1314,63 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* ==================== VICTORY SCREEN ==================== */
+.victory-panel {
+  max-width: 540px;
+  background:
+    radial-gradient(circle at 50% 15%, rgba(0, 240, 255, 0.14), transparent 55%),
+    linear-gradient(160deg, rgba(10, 22, 50, 0.95), rgba(5, 10, 26, 0.97));
+  border: 1px solid rgba(0, 240, 255, 0.48);
+  box-shadow:
+    0 0 48px rgba(0, 240, 255, 0.22),
+    0 0 24px rgba(168, 85, 247, 0.16),
+    inset 0 0 24px rgba(59, 130, 246, 0.1);
+  animation: victoryEnter 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes victoryEnter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.victory-reactor-wrap {
+  display: flex;
+  justify-content: center;
+  margin: -4px auto 8px;
+}
+
+#victory-reactor-canvas {
+  width: 150px;
+  height: 150px;
+  display: block;
+}
+
+.victory-title {
+  font-size: clamp(1.65rem, 4.5vw, 2.25rem);
+  font-weight: 900;
+  letter-spacing: 0.09em;
+  line-height: 1.1;
+  background: linear-gradient(90deg, var(--cyan), #60a5fa, var(--purple));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 14px rgba(0, 240, 255, 0.45));
+}
+
+.victory-stats-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.victory-panel .btn {
+  min-height: 46px;
+}
+
 /* ==================== RESPONSIVE: TABLET & MOBILE ==================== */
 @media (max-width: 900px) {
   .hud-brand {
@@ -1439,6 +1496,15 @@ body {
 
   .level-grid {
     grid-template-columns: 1fr;
+  }
+
+  .victory-stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #victory-reactor-canvas {
+    width: 124px;
+    height: 124px;
   }
 }
 
