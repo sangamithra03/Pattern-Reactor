@@ -26,28 +26,31 @@
       </div>
 
       <div class="hud-stats-group">
-        <div class="hud-badge">
-          <span class="hud-label">SECTOR</span>
+        <div id="hud-badge-level" class="hud-badge">
+          <span class="hud-label"><span class="hud-ico" aria-hidden="true">◈</span> SECTOR</span>
           <span id="hud-level" class="hud-value neon-cyan">1 / 8</span>
         </div>
-        <div class="hud-badge">
-          <span class="hud-label">SCORE</span>
+        <div id="hud-badge-score" class="hud-badge">
+          <span class="hud-label"><span class="hud-ico" aria-hidden="true">★</span> SCORE</span>
           <span id="hud-score" class="hud-value neon-blue">0</span>
         </div>
         <div class="hud-badge">
-          <span class="hud-label">STREAK</span>
+          <span class="hud-label"><span class="hud-ico" aria-hidden="true">⚡</span> STREAK</span>
           <span id="hud-streak" class="hud-value neon-purple">0x</span>
         </div>
-        <div class="hud-badge">
-          <span class="hud-label">PATTERNS</span>
+        <div class="hud-badge hud-badge-progress">
+          <span class="hud-label"><span class="hud-ico" aria-hidden="true">❖</span> PROGRESS</span>
           <span id="hud-patterns" class="hud-value neon-cyan">0 / 4</span>
+          <div class="hud-progress-track" aria-hidden="true">
+            <div id="hud-patterns-bar" class="hud-progress-fill" style="width: 0%"></div>
+          </div>
         </div>
-        <div class="hud-badge">
-          <span class="hud-label">MISTAKES</span>
+        <div id="hud-badge-mistakes" class="hud-badge">
+          <span class="hud-label"><span class="hud-ico" aria-hidden="true">⚠</span> MISTAKES</span>
           <span id="hud-mistakes" class="hud-value neon-orange">5</span>
         </div>
-        <div class="hud-badge">
-          <span class="hud-label">TIME</span>
+        <div id="hud-badge-timer" class="hud-badge">
+          <span class="hud-label"><span class="hud-ico" aria-hidden="true">⏱</span> TIME</span>
           <span id="hud-timer" class="hud-value">01:30</span>
         </div>
       </div>

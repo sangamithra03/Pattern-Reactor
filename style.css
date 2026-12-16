@@ -130,19 +130,28 @@ body {
   position: relative;
   z-index: 10;
   margin: 10px 16px 0;
-  padding: 10px 16px;
+  padding: 8px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
-  background: linear-gradient(180deg, rgba(11, 21, 46, 0.92), rgba(7, 14, 32, 0.9));
-  border: 1px solid var(--border-glow);
+  background: linear-gradient(180deg, rgba(8, 17, 40, 0.9), rgba(5, 11, 28, 0.92));
+  border: 1px solid rgba(0, 240, 255, 0.34);
   border-radius: 14px;
   backdrop-filter: blur(10px);
   box-shadow:
-    0 6px 24px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(0, 240, 255, 0.18);
+    0 6px 24px rgba(0, 0, 0, 0.48),
+    0 0 18px rgba(0, 240, 255, 0.08),
+    inset 0 1px 0 rgba(0, 240, 255, 0.16);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.hud.hud-critical {
+  border-color: rgba(239, 68, 68, 0.72);
+  box-shadow:
+    0 6px 24px rgba(0, 0, 0, 0.5),
+    0 0 22px rgba(239, 68, 68, 0.28);
 }
 
 .hud-brand {
@@ -152,8 +161,8 @@ body {
 }
 
 .hud-brand-dot {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--cyan);
   box-shadow: 0 0 10px var(--cyan);
@@ -167,7 +176,7 @@ body {
 
 .hud-brand-title {
   font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   color: #fff;
@@ -175,8 +184,8 @@ body {
 
 .hud-stats-group {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: stretch;
+  gap: 7px;
   flex-wrap: wrap;
 }
 
@@ -184,34 +193,91 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 62px;
+  justify-content: center;
+  min-width: 66px;
   padding: 4px 10px;
-  background: rgba(15, 27, 58, 0.8);
-  border: 1px solid rgba(59, 130, 246, 0.25);
-  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(14, 27, 60, 0.84), rgba(9, 18, 42, 0.9));
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  border-radius: 9px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.hud-badge.hud-level-flash {
+  border-color: var(--cyan);
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.55);
+  transform: scale(1.05);
+}
+
+.hud-badge.is-alert {
+  border-color: rgba(239, 68, 68, 0.68);
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.32);
 }
 
 .hud-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.1em;
+  font-size: 0.6rem;
+  letter-spacing: 0.09em;
   color: var(--text-dim);
+}
+
+.hud-ico {
+  color: var(--cyan);
+  font-size: 0.68rem;
 }
 
 .hud-value {
   font-family: var(--font-mono);
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   font-weight: 700;
+  transition: transform 0.16s ease, color 0.2s ease;
+}
+
+.hud-value.hud-value-bump {
+  transform: scale(1.14);
+}
+
+.hud-badge-progress {
+  min-width: 78px;
+}
+
+.hud-progress-track {
+  width: 100%;
+  height: 4px;
+  margin-top: 3px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.95);
+  overflow: hidden;
+}
+
+.hud-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--blue), var(--cyan));
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.65);
+  transition: width 0.25s ease;
 }
 
 .hud-stability-wrap {
-  flex: 1 1 200px;
-  max-width: 280px;
-  min-width: 160px;
+  flex: 1 1 190px;
+  max-width: 265px;
+  min-width: 155px;
 }
 
 .stability-panel {
   width: 100%;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: rgba(12, 23, 50, 0.72);
+  border: 1px solid rgba(0, 240, 255, 0.24);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.stability-panel.is-low {
+  border-color: rgba(239, 68, 68, 0.65);
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.28);
 }
 
 .stability-header {
@@ -219,12 +285,12 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .stability-warning {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   font-weight: 800;
   color: #fca5a5;
   letter-spacing: 0.08em;
@@ -233,9 +299,9 @@ body {
 
 .stability-bar-track {
   width: 100%;
-  height: 11px;
+  height: 10px;
   background: rgba(15, 23, 42, 0.95);
-  border: 1px solid rgba(0, 240, 255, 0.35);
+  border: 1px solid rgba(0, 240, 255, 0.32);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -269,13 +335,13 @@ body {
 }
 
 .icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 9px;
   border: 1px solid rgba(0, 240, 255, 0.35);
-  background: rgba(15, 27, 56, 0.88);
+  background: rgba(15, 27, 56, 0.9);
   color: #fff;
-  font-size: 1rem;
+  font-size: 0.95rem;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -285,7 +351,7 @@ body {
 
 .icon-btn:hover {
   border-color: var(--cyan);
-  box-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.38);
   transform: scale(1.06);
 }
 

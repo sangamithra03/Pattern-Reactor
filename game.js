@@ -39,13 +39,18 @@
     GAME_COMPLETED: document.getElementById('screen-game-complete')
   };
 
+  const hudBadgeLevel = document.getElementById('hud-badge-level');
+  const hudBadgeMistakes = document.getElementById('hud-badge-mistakes');
+  const hudBadgeTimer = document.getElementById('hud-badge-timer');
   const hudLevel = document.getElementById('hud-level');
   const hudScore = document.getElementById('hud-score');
   const hudStreak = document.getElementById('hud-streak');
   const hudStabilityText = document.getElementById('hud-stability-text');
   const hudStabilityBar = document.getElementById('hud-stability-bar');
   const hudStabilityWarning = document.getElementById('hud-stability-warning');
+  const stabilityPanelEl = document.querySelector('.stability-panel');
   const hudPatterns = document.getElementById('hud-patterns');
+  const hudPatternsBar = document.getElementById('hud-patterns-bar');
   const hudMistakes = document.getElementById('hud-mistakes');
   const hudTimer = document.getElementById('hud-timer');
   const btnHudSound = document.getElementById('btn-hud-sound');
@@ -103,6 +108,8 @@
   let gameState = STATES.MENU;
   let currentLevelIndex = 0;
   let totalScore = 0;
+  let displayedScore = 0;
+  let lastScoreTarget = 0;
   let levelScore = 0;
   let streak = 0;
   let stability = 100;
@@ -277,6 +284,8 @@
 
     if (!keepTotalScore) {
       totalScore = 0;
+      displayedScore = 0;
+      lastScoreTarget = 0;
     }
     levelScore = 0;
     streak = 0;
@@ -309,6 +318,13 @@
     renderTargetTabs();
     renderActivePattern();
     cores.forEach((_, idx) => triggerCoreReaction(idx, 'activate'));
+
+    if (hudBadgeLevel) {
+      hudBadgeLevel.classList.remove('hud-level-flash');
+      void hudBadgeLevel.offsetWidth;
+      hudBadgeLevel.classList.add('hud-level-flash');
+      setTimeout(() => hudBadgeLevel.classList.remove('hud-level-flash'), 650);
+    }
   }
 
   function triggerCoreReaction(coreIdx, type) {
@@ -709,15 +725,33 @@
   function updateHUD() {
     const cfg = window.REACTOR_LEVELS[currentLevelIndex];
     hudLevel.textContent = `${cfg.id} / 8`;
-    hudScore.textContent = totalScore.toLocaleString();
+
+    if (totalScore !== lastScoreTarget) {
+      lastScoreTarget = totalScore;
+      hudScore.classList.remove('hud-value-bump');
+      void hudScore.offsetWidth;
+      hudScore.classList.add('hud-value-bump');
+      setTimeout(() => hudScore.classList.remove('hud-value-bump'), 180);
+    }
+    hudScore.textContent = Math.round(displayedScore).toLocaleString();
     hudStreak.textContent = `${streak}x`;
     hudPatterns.textContent = `${patternsCompleted} / ${cfg.patternsRequired}`;
+    if (hudPatternsBar) {
+      const progressPct = Math.min(100, Math.round((patternsCompleted / Math.max(1, cfg.patternsRequired)) * 100));
+      hudPatternsBar.style.width = `${progressPct}%`;
+    }
     hudMistakes.textContent = `${mistakesLeft}`;
+    if (hudBadgeMistakes) {
+      hudBadgeMistakes.classList.toggle('is-alert', mistakesLeft <= 1);
+    }
 
     const mins = Math.floor(Math.max(0, timeRemaining) / 60);
     const secs = Math.floor(Math.max(0, timeRemaining) % 60);
     hudTimer.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
     hudTimer.style.color = timeRemaining <= 12 ? '#f87171' : '#e2e8f0';
+    if (hudBadgeTimer) {
+      hudBadgeTimer.classList.toggle('is-alert', timeRemaining <= 12);
+    }
 
     const pct = Math.max(0, Math.min(100, Math.round(stability)));
     hudStabilityText.textContent = `${pct}%`;
@@ -726,11 +760,17 @@
     if (pct <= 30) {
       hudStabilityBar.classList.add('critical');
       if (hudStabilityWarning) hudStabilityWarning.classList.remove('hidden');
+      if (stabilityPanelEl) stabilityPanelEl.classList.add('is-low');
+      hudEl.classList.add('hud-critical');
     } else if (pct <= 60) {
       hudStabilityBar.classList.add('warn');
       if (hudStabilityWarning) hudStabilityWarning.classList.add('hidden');
-    } else if (hudStabilityWarning) {
-      hudStabilityWarning.classList.add('hidden');
+      if (stabilityPanelEl) stabilityPanelEl.classList.remove('is-low');
+      hudEl.classList.remove('hud-critical');
+    } else {
+      if (hudStabilityWarning) hudStabilityWarning.classList.add('hidden');
+      if (stabilityPanelEl) stabilityPanelEl.classList.remove('is-low');
+      hudEl.classList.remove('hud-critical');
     }
   }
 
@@ -784,6 +824,14 @@
   // ==================== MAIN UPDATE & RENDER LOOP ====================
   function update(dt) {
     if (transitionPulse > 0) transitionPulse = Math.max(0, transitionPulse - dt * 1.5);
+
+    if (displayedScore !== totalScore) {
+      if (prefersReducedMotion || Math.abs(totalScore - displayedScore) < 1) {
+        displayedScore = totalScore;
+      } else {
+        displayedScore += (totalScore - displayedScore) * Math.min(1, dt * 14);
+      }
+    }
 
     const particleChance = prefersReducedMotion ? 0.08 : 0.36;
     if (Math.random() < particleChance && cores.length > 0) {
