@@ -107,28 +107,46 @@
     <!-- ==================== MAIN MENU ==================== -->
     <section id="screen-menu" class="overlay-screen" aria-label="Main Menu">
       <div class="panel menu-panel">
-        <div class="title-eyebrow">QUANTUM CONTAINMENT SYSTEM // v2.8</div>
-        <h1 class="game-title">PATTERN<br /><span class="title-accent">REACTOR</span></h1>
-        <p class="game-subtitle">Decode visual sequences. Stabilize the reactor core. Prevent total meltdown.</p>
-
-        <div class="menu-progress-row">
-          <div class="best-score-pill">
-            <span class="best-label">BEST SCORE</span>
-            <span id="menu-best-score" class="best-value">0</span>
+        <div class="menu-hero-grid">
+          <!-- Animated 2D Reactor Core Visual -->
+          <div class="menu-reactor-showcase" aria-hidden="true">
+            <div class="menu-reactor-frame">
+              <canvas id="menu-reactor-canvas" width="240" height="240"></canvas>
+              <div class="menu-reactor-status">
+                <span class="status-led"></span>
+                <span>CORE ONLINE // STANDBY</span>
+              </div>
+            </div>
           </div>
-          <div class="best-score-pill">
-            <span class="best-label">SECTORS</span>
-            <span id="menu-sectors-cleared" class="best-value">0 / 8</span>
+
+          <!-- Title, Progress & Actions -->
+          <div class="menu-content">
+            <div class="title-eyebrow">QUANTUM CONTAINMENT SYSTEM // v2.8</div>
+            <h1 class="game-title">PATTERN<br /><span class="title-accent">REACTOR</span></h1>
+            <p class="game-subtitle">Decode visual sequences. Stabilize the reactor core. Prevent total meltdown.</p>
+
+            <div class="menu-progress-row">
+              <div class="best-score-pill">
+                <span class="best-label">BEST SCORE</span>
+                <span id="menu-best-score" class="best-value">0</span>
+              </div>
+              <div class="best-score-pill">
+                <span class="best-label">SECTORS</span>
+                <span id="menu-sectors-cleared" class="best-value">0 / 8</span>
+              </div>
+            </div>
+
+            <nav class="menu-buttons" aria-label="Main Menu">
+              <button id="btn-play" class="btn btn-primary btn-play-hero">▶ PLAY GAME</button>
+              <div class="menu-sub-grid">
+                <button id="btn-level-select" class="btn btn-secondary">◫ LEVELS</button>
+                <button id="btn-how-to-play" class="btn btn-secondary">? HOW TO PLAY</button>
+                <button id="btn-settings" class="btn btn-secondary">⚙ SETTINGS</button>
+                <button id="btn-menu-sound" class="btn btn-ghost">🔊 SOUND: ON</button>
+              </div>
+            </nav>
           </div>
         </div>
-
-        <nav class="menu-buttons" aria-label="Main Menu">
-          <button id="btn-play" class="btn btn-primary">▶ PLAY GAME</button>
-          <button id="btn-level-select" class="btn btn-secondary">◫ LEVEL SELECTION</button>
-          <button id="btn-how-to-play" class="btn btn-secondary">? HOW TO PLAY</button>
-          <button id="btn-settings" class="btn btn-secondary">⚙ SETTINGS</button>
-          <button id="btn-menu-sound" class="btn btn-ghost">🔊 SOUND: ON</button>
-        </nav>
       </div>
     </section>
 

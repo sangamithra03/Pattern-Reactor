@@ -60,6 +60,8 @@
 
   const menuBestScore = document.getElementById('menu-best-score');
   const menuSectorsCleared = document.getElementById('menu-sectors-cleared');
+  const menuReactorCanvas = document.getElementById('menu-reactor-canvas');
+  const menuReactorCtx = menuReactorCanvas ? menuReactorCanvas.getContext('2d') : null;
   const btnMenuSound = document.getElementById('btn-menu-sound');
   const btnSettingSound = document.getElementById('btn-setting-sound');
   const btnSettingShake = document.getElementById('btn-setting-shake');
@@ -979,11 +981,103 @@
     }
   }
 
+  const menuParticles = Array.from({ length: 18 }, (_, i) => ({
+    angle: (Math.PI * 2 * i) / 18,
+    radius: 56 + (i % 3) * 18,
+    speed: (i % 2 === 0 ? 1 : -1) * (0.45 + (i % 4) * 0.14),
+    size: 1.6 + (i % 3) * 0.9,
+    color: i % 3 === 0 ? '#a855f7' : '#00f0ff'
+  }));
+
+  function renderMenuReactor(now) {
+    if (!menuReactorCtx || !menuReactorCanvas) return;
+    const w = menuReactorCanvas.width;
+    const h = menuReactorCanvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const t = now * 0.001;
+
+    menuReactorCtx.clearRect(0, 0, w, h);
+
+    // Outer ambient glow
+    const bgGlow = menuReactorCtx.createRadialGradient(cx, cy, 12, cx, cy, 108);
+    bgGlow.addColorStop(0, 'rgba(0, 240, 255, 0.34)');
+    bgGlow.addColorStop(0.55, 'rgba(59, 130, 246, 0.14)');
+    bgGlow.addColorStop(1, 'transparent');
+    menuReactorCtx.fillStyle = bgGlow;
+    menuReactorCtx.beginPath();
+    menuReactorCtx.arc(cx, cy, 108, 0, Math.PI * 2);
+    menuReactorCtx.fill();
+
+    // Tick marks ring
+    menuReactorCtx.save();
+    menuReactorCtx.translate(cx, cy);
+    menuReactorCtx.rotate(t * 0.18);
+    for (let i = 0; i < 24; i++) {
+      const ang = (Math.PI * 2 * i) / 24;
+      const r1 = i % 3 === 0 ? 88 : 92;
+      const r2 = 98;
+      menuReactorCtx.strokeStyle = i % 3 === 0 ? 'rgba(0, 240, 255, 0.65)' : 'rgba(59, 130, 246, 0.35)';
+      menuReactorCtx.lineWidth = i % 3 === 0 ? 2 : 1;
+      menuReactorCtx.beginPath();
+      menuReactorCtx.moveTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+      menuReactorCtx.lineTo(Math.cos(ang) * r2, Math.sin(ang) * r2);
+      menuReactorCtx.stroke();
+    }
+    menuReactorCtx.restore();
+
+    // Rotating energy rings
+    menuReactorCtx.save();
+    menuReactorCtx.translate(cx, cy);
+    menuReactorCtx.rotate(t * 0.9);
+    menuReactorCtx.strokeStyle = '#00f0ff';
+    menuReactorCtx.lineWidth = 2.6;
+    menuReactorCtx.setLineDash([22, 12]);
+    menuReactorCtx.beginPath();
+    menuReactorCtx.arc(0, 0, 74, 0, Math.PI * 2);
+    menuReactorCtx.stroke();
+
+    menuReactorCtx.rotate(-t * 1.9);
+    menuReactorCtx.strokeStyle = '#a855f7';
+    menuReactorCtx.lineWidth = 2.2;
+    menuReactorCtx.setLineDash([12, 14]);
+    menuReactorCtx.beginPath();
+    menuReactorCtx.arc(0, 0, 58, 0, Math.PI * 2);
+    menuReactorCtx.stroke();
+    menuReactorCtx.restore();
+
+    // Orbiting particles
+    menuParticles.forEach(p => {
+      const a = p.angle + t * p.speed;
+      const px = cx + Math.cos(a) * p.radius;
+      const py = cy + Math.sin(a) * p.radius;
+      menuReactorCtx.fillStyle = p.color;
+      menuReactorCtx.beginPath();
+      menuReactorCtx.arc(px, py, p.size, 0, Math.PI * 2);
+      menuReactorCtx.fill();
+    });
+
+    // Pulsing central plasma core
+    const pulseR = 34 + Math.sin(t * 3.2) * 3.2;
+    const coreGrad = menuReactorCtx.createRadialGradient(cx - 8, cy - 8, 4, cx, cy, pulseR);
+    coreGrad.addColorStop(0, '#ffffff');
+    coreGrad.addColorStop(0.38, '#00f0ff');
+    coreGrad.addColorStop(0.78, '#2563eb');
+    coreGrad.addColorStop(1, '#09142c');
+    menuReactorCtx.fillStyle = coreGrad;
+    menuReactorCtx.beginPath();
+    menuReactorCtx.arc(cx, cy, pulseR, 0, Math.PI * 2);
+    menuReactorCtx.fill();
+  }
+
   function loop(now) {
     const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
     lastFrameTime = now;
     update(dt);
     render();
+    if (gameState === STATES.MENU) {
+      renderMenuReactor(now);
+    }
     requestAnimationFrame(loop);
   }
 
