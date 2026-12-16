@@ -126,6 +126,13 @@
   let shockwaves = [];
 
   const pointer = { x: -999, y: -999, active: false, hitCooldown: 0 };
+  const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  let prefersReducedMotion = reducedMotionQuery ? reducedMotionQuery.matches : false;
+  if (reducedMotionQuery && typeof reducedMotionQuery.addEventListener === 'function') {
+    reducedMotionQuery.addEventListener('change', e => {
+      prefersReducedMotion = e.matches;
+    });
+  }
   let transitionPulse = 0;
   let lastFrameTime = performance.now();
 
@@ -294,6 +301,62 @@
     updateHUD();
     renderTargetTabs();
     renderActivePattern();
+    cores.forEach((_, idx) => triggerCoreReaction(idx, 'activate'));
+  }
+
+  function triggerCoreReaction(coreIdx, type) {
+    const core = cores[coreIdx];
+    if (!core) return;
+    core.reactionType = type;
+    core.reactionTimer = type === 'pattern' ? 0.35 : type === 'complete' ? 1.2 : 0.65;
+
+    if (type === 'activate') {
+      core.pulse = 0.85;
+      shockwaves.push({
+        x: core.x,
+        y: core.y,
+        r: core.radius * 0.6,
+        maxR: core.radius * 2.6,
+        color: '#00f0ff',
+        alpha: 0.85
+      });
+      spawnParticles(core.x, core.y, '#00f0ff', prefersReducedMotion ? 8 : 20);
+    } else if (type === 'pattern') {
+      core.pulse = Math.max(core.pulse, 0.35);
+    } else if (type === 'correct') {
+      core.pulse = 1.0;
+      shockwaves.push({
+        x: core.x,
+        y: core.y,
+        r: core.radius,
+        maxR: core.radius * 2.5,
+        color: '#22c55e',
+        alpha: 0.92
+      });
+      spawnParticles(core.x, core.y, '#22c55e', prefersReducedMotion ? 8 : 26);
+    } else if (type === 'wrong') {
+      core.pulse = 0.7;
+      shockwaves.push({
+        x: core.x,
+        y: core.y,
+        r: core.radius * 0.8,
+        maxR: core.radius * 2.1,
+        color: '#ef4444',
+        alpha: 0.85
+      });
+      spawnParticles(core.x, core.y, '#ef4444', prefersReducedMotion ? 8 : 22);
+    } else if (type === 'complete') {
+      core.pulse = 1.15;
+      shockwaves.push({
+        x: core.x,
+        y: core.y,
+        r: core.radius,
+        maxR: core.radius * 3.4,
+        color: '#22c55e',
+        alpha: 1.0
+      });
+      spawnParticles(core.x, core.y, '#00f0ff', prefersReducedMotion ? 10 : 32);
+    }
   }
 
   function initTargets(cfg) {
@@ -425,6 +488,10 @@
         handleChoiceSelection(Number(btn.dataset.choiceIdx));
       });
     });
+
+    if (cores.length > 0) {
+      triggerCoreReaction(activeTargetIndex % cores.length, 'pattern');
+    }
   }
 
   function flashBoard(cls) {
@@ -463,19 +530,8 @@
       stability = Math.min(100, stability + 12);
       patternsCompleted++;
 
-      const activeCore = cores[activeTargetIndex % cores.length] || cores[0];
-      if (activeCore) {
-        activeCore.pulse = 1.0;
-        spawnParticles(activeCore.x, activeCore.y, '#22c55e', 24);
-        shockwaves.push({
-          x: activeCore.x,
-          y: activeCore.y,
-          r: activeCore.radius,
-          maxR: activeCore.radius * 2.4,
-          color: '#22c55e',
-          alpha: 0.9
-        });
-      }
+      const coreIdx = cores.length > 0 ? activeTargetIndex % cores.length : 0;
+      triggerCoreReaction(coreIdx, 'correct');
 
       if (patternsCompleted >= cfg.patternsRequired) {
         completeLevel();
@@ -509,10 +565,8 @@
       mistakesMade++;
       mistakesLeft = Math.max(0, mistakesLeft - 1);
 
-      const activeCore = cores[activeTargetIndex % cores.length] || cores[0];
-      if (activeCore) {
-        spawnParticles(activeCore.x, activeCore.y, '#ef4444', 20);
-      }
+      const coreIdx = cores.length > 0 ? activeTargetIndex % cores.length : 0;
+      triggerCoreReaction(coreIdx, 'wrong');
 
       if (stability <= 0) {
         triggerGameOver('Reactor stability dropped to 0%.');
@@ -529,6 +583,7 @@
 
   function completeLevel() {
     window.ReactorAudio.playLevelComplete();
+    cores.forEach((_, idx) => triggerCoreReaction(idx, 'complete'));
     const cfg = window.REACTOR_LEVELS[currentLevelIndex];
 
     const timeBonus = Math.round(timeRemaining * 5);
@@ -628,7 +683,7 @@
   }
 
   function triggerShake() {
-    if (!saveData.shakeEnabled) return;
+    if (!saveData.shakeEnabled || prefersReducedMotion) return;
     appShell.classList.remove('shake');
     void appShell.offsetWidth;
     appShell.classList.add('shake');
@@ -671,25 +726,32 @@
   function update(dt) {
     if (transitionPulse > 0) transitionPulse = Math.max(0, transitionPulse - dt * 1.5);
 
-    if (Math.random() < 0.34 && cores.length > 0) {
+    const particleChance = prefersReducedMotion ? 0.08 : 0.36;
+    if (Math.random() < particleChance && cores.length > 0) {
       const c = cores[Math.floor(Math.random() * cores.length)];
       const a = Math.random() * Math.PI * 2;
-      const r = c.radius + 8 + Math.random() * 22;
+      const r = c.radius + 8 + Math.random() * 24;
       particles.push({
         x: c.x + Math.cos(a) * r,
         y: c.y + Math.sin(a) * r,
-        vx: Math.cos(a) * 18,
-        vy: Math.sin(a) * 18 - 10,
-        life: 0.8,
-        maxLife: 0.8,
+        vx: Math.cos(a) * 20,
+        vy: Math.sin(a) * 20 - 10,
+        life: 0.85,
+        maxLife: 0.85,
         size: 2,
-        color: stability < 35 ? '#f97316' : '#00f0ff'
+        color: stability < 30 ? '#ef4444' : stability < 60 ? '#f97316' : '#00f0ff'
       });
     }
 
+    const motionScale = prefersReducedMotion ? 0.25 : 1;
     cores.forEach((c, idx) => {
-      c.angle += dt * (0.8 + idx * 0.25) * (stability < 35 ? 1.8 : 1);
-      if (c.pulse > 0) c.pulse = Math.max(0, c.pulse - dt * 2.2);
+      const speedMult = stability < 30 ? 1.85 : stability < 60 ? 1.35 : 1;
+      c.angle += dt * (0.85 + idx * 0.22) * speedMult * motionScale;
+      if (c.pulse > 0) c.pulse = Math.max(0, c.pulse - dt * 2.1);
+      if (c.reactionTimer > 0) {
+        c.reactionTimer = Math.max(0, c.reactionTimer - dt);
+        if (c.reactionTimer === 0) c.reactionType = 'none';
+      }
     });
 
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -833,61 +895,150 @@
       ctx.restore();
     }
 
-    // Reactor Cores
+    // Reactor Cores (Multi-layered 2D game object)
+    const nowSec = performance.now() * 0.001;
     cores.forEach((c, idx) => {
       const isSelected = gameState === STATES.PLAYING && idx === activeTargetIndex % cores.length;
-      const coreColor = gameState === STATES.GAME_OVER
-        ? '#ef4444'
-        : stability < 30
-          ? '#ef4444'
-          : stability < 60
-            ? '#f97316'
-            : '#00f0ff';
 
-      const r = c.radius * (1 + c.pulse * 0.16);
+      // Determine state-reactive core palette
+      let coreColor = '#00f0ff';
+      let secondaryColor = '#3b82f6';
+      let harmonicColor = '#a855f7';
 
-      const grad = ctx.createRadialGradient(c.x, c.y, r * 0.2, c.x, c.y, r * 1.9);
-      grad.addColorStop(0, `${coreColor}66`);
-      grad.addColorStop(0.5, `${coreColor}22`);
+      if (gameState === STATES.GAME_OVER) {
+        coreColor = '#ef4444';
+        secondaryColor = '#f97316';
+        harmonicColor = '#ef4444';
+      } else if (c.reactionTimer > 0 && (c.reactionType === 'correct' || c.reactionType === 'complete')) {
+        coreColor = '#22c55e';
+        secondaryColor = '#00f0ff';
+        harmonicColor = '#4ade80';
+      } else if (c.reactionTimer > 0 && c.reactionType === 'wrong') {
+        coreColor = '#ef4444';
+        secondaryColor = '#f97316';
+        harmonicColor = '#fca5a5';
+      } else if (stability < 30) {
+        coreColor = '#ef4444';
+        secondaryColor = '#f97316';
+        harmonicColor = '#f87171';
+      } else if (stability < 60) {
+        coreColor = '#f97316';
+        secondaryColor = '#eab308';
+        harmonicColor = '#fb923c';
+      }
+
+      const breathe = prefersReducedMotion ? 0 : Math.sin(nowSec * 3.1 + idx) * 0.035;
+      const r = c.radius * (1 + breathe + c.pulse * 0.15);
+
+      // 1. Balanced ambient reactor lighting halo
+      const grad = ctx.createRadialGradient(c.x, c.y, r * 0.15, c.x, c.y, r * 2.05);
+      grad.addColorStop(0, `${coreColor}55`);
+      grad.addColorStop(0.45, `${secondaryColor}22`);
       grad.addColorStop(1, 'transparent');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(c.x, c.y, r * 1.9, 0, Math.PI * 2);
+      ctx.arc(c.x, c.y, r * 2.05, 0, Math.PI * 2);
       ctx.fill();
 
+      // 2. Outer degree-tick containment housing ring
       ctx.save();
       ctx.translate(c.x, c.y);
+      ctx.rotate(c.angle * 0.35);
+      const tickCount = 24;
+      for (let t = 0; t < tickCount; t++) {
+        const ang = (Math.PI * 2 * t) / tickCount;
+        const innerTick = t % 3 === 0 ? r * 1.56 : r * 1.62;
+        const outerTick = r * 1.72;
+        ctx.strokeStyle = t % 3 === 0 ? `${coreColor}aa` : `${secondaryColor}55`;
+        ctx.lineWidth = t % 3 === 0 ? 2 : 1;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * innerTick, Math.sin(ang) * innerTick);
+        ctx.lineTo(Math.cos(ang) * outerTick, Math.sin(ang) * outerTick);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 3. Counter-rotating energy rings + orbital energy nodes
+      ctx.save();
+      ctx.translate(c.x, c.y);
+
+      // Outer segmented energy ring
+      ctx.save();
       ctx.rotate(c.angle);
       ctx.strokeStyle = isSelected ? '#ffffff' : coreColor;
-      ctx.lineWidth = isSelected ? 3 : 2;
-      ctx.setLineDash([14, 9]);
+      ctx.lineWidth = isSelected ? 2.8 : 2.2;
+      ctx.setLineDash([16, 10]);
       ctx.beginPath();
-      ctx.arc(0, 0, r * 1.28, 0, Math.PI * 2);
+      ctx.arc(0, 0, r * 1.32, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.rotate(-c.angle * 2.1);
-      ctx.strokeStyle = '#a855f7';
+      // 4 glowing orbital energy nodes on outer ring
+      ctx.setLineDash([]);
+      for (let n = 0; n < 4; n++) {
+        const na = (Math.PI * 2 * n) / 4;
+        const nx = Math.cos(na) * r * 1.32;
+        const ny = Math.sin(na) * r * 1.32;
+        ctx.fillStyle = isSelected ? '#ffffff' : coreColor;
+        ctx.beginPath();
+        ctx.arc(nx, ny, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Middle harmonic purple/state ring rotating in reverse
+      ctx.save();
+      ctx.rotate(-c.angle * 1.45);
+      ctx.strokeStyle = harmonicColor;
       ctx.lineWidth = 2;
-      ctx.setLineDash([7, 10]);
+      ctx.setLineDash([9, 11]);
       ctx.beginPath();
-      ctx.arc(0, 0, r * 1.52, 0, Math.PI * 2);
+      ctx.arc(0, 0, r * 1.5, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
 
-      const innerGrad = ctx.createRadialGradient(c.x - r * 0.25, c.y - r * 0.25, r * 0.1, c.x, c.y, r);
+      // Inner containment ring
+      ctx.strokeStyle = `${secondaryColor}cc`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.12, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.restore();
+
+      // 4. Pulsating central plasma sphere
+      const innerGrad = ctx.createRadialGradient(c.x - r * 0.25, c.y - r * 0.25, r * 0.08, c.x, c.y, r);
       innerGrad.addColorStop(0, '#ffffff');
-      innerGrad.addColorStop(0.35, coreColor);
-      innerGrad.addColorStop(1, '#09142c');
+      innerGrad.addColorStop(0.32, coreColor);
+      innerGrad.addColorStop(0.72, secondaryColor);
+      innerGrad.addColorStop(1, '#07122b');
       ctx.fillStyle = innerGrad;
       ctx.beginPath();
       ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
       ctx.fill();
 
+      // Inner rotating turbine / hex geometry inside core
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.angle * 1.15);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let h = 0; h < 6; h++) {
+        const ha = (Math.PI * 2 * h) / 6;
+        const hx = Math.cos(ha) * r * 0.56;
+        const hy = Math.sin(ha) * r * 0.56;
+        if (h === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+
       if (gameState === STATES.PLAYING && cores.length > 1) {
         ctx.fillStyle = isSelected ? '#00f0ff' : '#94a3b8';
         ctx.font = 'bold 11px Consolas, monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(c.label, c.x, Math.min(height - 6, c.y + r * 1.85));
+        ctx.fillText(c.label, c.x, Math.min(height - 6, c.y + r * 1.9));
       }
     });
 
@@ -995,7 +1146,7 @@
     const h = menuReactorCanvas.height;
     const cx = w / 2;
     const cy = h / 2;
-    const t = now * 0.001;
+    const t = now * 0.001 * (prefersReducedMotion ? 0.15 : 1);
 
     menuReactorCtx.clearRect(0, 0, w, h);
 
