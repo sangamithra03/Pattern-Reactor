@@ -1371,6 +1371,87 @@ body {
   min-height: 46px;
 }
 
+/* ==================== GAME OVER / REACTOR FAILURE ==================== */
+.meltdown-panel {
+  max-width: 540px;
+  background:
+    radial-gradient(circle at 50% 15%, rgba(239, 68, 68, 0.14), transparent 55%),
+    linear-gradient(160deg, rgba(24, 12, 22, 0.95), rgba(8, 8, 20, 0.97));
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  box-shadow:
+    0 0 44px rgba(239, 68, 68, 0.2),
+    0 0 20px rgba(249, 115, 22, 0.12),
+    inset 0 0 24px rgba(239, 68, 68, 0.08);
+  animation: meltdownEnter 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes meltdownEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.gameover-reactor-wrap {
+  display: flex;
+  justify-content: center;
+  margin: -4px auto 8px;
+}
+
+#gameover-reactor-canvas {
+  width: 146px;
+  height: 146px;
+  display: block;
+}
+
+.warn-led {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 8px var(--red);
+  animation: pulseCrit 0.9s ease-in-out infinite alternate;
+}
+
+.meltdown-title {
+  font-size: clamp(1.65rem, 4.5vw, 2.25rem);
+  font-weight: 900;
+  letter-spacing: 0.09em;
+  line-height: 1.1;
+  background: linear-gradient(90deg, #fca5a5, var(--red), var(--orange));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 14px rgba(239, 68, 68, 0.48));
+}
+
+.gameover-stats-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.meltdown-panel .btn {
+  min-height: 46px;
+}
+
+.btn-danger-hero {
+  background: linear-gradient(135deg, #ef4444, #f97316);
+  border-color: rgba(252, 165, 165, 0.55);
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.36);
+  padding: 14px 20px;
+  font-size: 1rem;
+  letter-spacing: 0.1em;
+}
+
+.btn-danger-hero:hover {
+  box-shadow: 0 0 26px rgba(239, 68, 68, 0.58);
+}
+
 /* ==================== RESPONSIVE: TABLET & MOBILE ==================== */
 @media (max-width: 900px) {
   .hud-brand {
@@ -1498,11 +1579,13 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .victory-stats-grid {
+  .victory-stats-grid,
+  .gameover-stats-grid {
     grid-template-columns: 1fr;
   }
 
-  #victory-reactor-canvas {
+  #victory-reactor-canvas,
+  #gameover-reactor-canvas {
     width: 124px;
     height: 124px;
   }

@@ -287,19 +287,25 @@
     </div>
 
     <!-- ==================== GAME OVER (MELTDOWN) ==================== -->
-    <section id="screen-game-over" class="overlay-screen hidden" aria-label="Reactor Meltdown">
+    <section id="screen-game-over" class="overlay-screen hidden" aria-label="Reactor Failure">
       <div class="panel meltdown-panel">
-        <div class="status-pill danger">CRITICAL FAILURE</div>
-        <h2 class="neon-red">REACTOR MELTDOWN</h2>
+        <div class="gameover-reactor-wrap" aria-hidden="true">
+          <canvas id="gameover-reactor-canvas" width="160" height="160"></canvas>
+        </div>
+        <div class="status-pill danger"><span class="warn-led" aria-hidden="true"></span> CRITICAL SHUTDOWN</div>
+        <h2 class="meltdown-title">REACTOR FAILURE</h2>
         <p id="go-reason" class="panel-sub">Reactor stability reached 0%.</p>
-        <div class="stats-grid">
+        <div class="stats-grid gameover-stats-grid">
           <div class="stat-box"><span>FINAL SCORE</span><strong id="go-score">0</strong></div>
+          <div class="stat-box"><span>LEVEL REACHED</span><strong id="go-level">SECTOR 01</strong></div>
           <div class="stat-box"><span>BEST SCORE</span><strong id="go-best">0</strong></div>
         </div>
         <div class="menu-buttons">
-          <button id="btn-retry" class="btn btn-primary">↻ RETRY LEVEL</button>
-          <button id="btn-go-levels" class="btn btn-secondary">◫ LEVEL SELECT</button>
-          <button id="btn-go-menu" class="btn btn-ghost">⌂ MAIN MENU</button>
+          <button id="btn-retry" class="btn btn-danger-hero">↻ RETRY</button>
+          <div class="menu-sub-grid">
+            <button id="btn-go-levels" class="btn btn-secondary">◫ LEVEL SELECT</button>
+            <button id="btn-go-menu" class="btn btn-ghost">⌂ MAIN MENU</button>
+          </div>
         </div>
       </div>
     </section>

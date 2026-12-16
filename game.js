@@ -74,7 +74,10 @@
   const menuReactorCtx = menuReactorCanvas ? menuReactorCanvas.getContext('2d') : null;
   const victoryReactorCanvas = document.getElementById('victory-reactor-canvas');
   const victoryReactorCtx = victoryReactorCanvas ? victoryReactorCanvas.getContext('2d') : null;
+  const gameoverReactorCanvas = document.getElementById('gameover-reactor-canvas');
+  const gameoverReactorCtx = gameoverReactorCanvas ? gameoverReactorCanvas.getContext('2d') : null;
   const btnGcPlayAgain = document.getElementById('btn-gc-play-again');
+  const btnRetry = document.getElementById('btn-retry');
   const btnMenuSound = document.getElementById('btn-menu-sound');
   const btnSettingSound = document.getElementById('btn-setting-sound');
   const btnSettingShake = document.getElementById('btn-setting-shake');
@@ -768,9 +771,25 @@
       persistSave();
     }
 
+    const cfg = window.REACTOR_LEVELS[currentLevelIndex];
+    shutdownProgress = 0;
+    shutdownParticles = Array.from({ length: 14 }, (_, i) => ({
+      angle: (Math.PI * 2 * i) / 14,
+      dist: 24 + Math.random() * 16,
+      speed: 18 + Math.random() * 24,
+      alpha: 0.75 + Math.random() * 0.25,
+      size: 1.8 + Math.random() * 2,
+      color: i % 2 === 0 ? '#ef4444' : '#f97316'
+    }));
+
     document.getElementById('go-reason').textContent = reason;
     document.getElementById('go-score').textContent = totalScore.toLocaleString();
+    const goLevelEl = document.getElementById('go-level');
+    if (goLevelEl && cfg) {
+      goLevelEl.textContent = `SECTOR 0${cfg.id}`;
+    }
     document.getElementById('go-best').textContent = saveData.bestScore.toLocaleString();
+    if (btnRetry) btnRetry.disabled = false;
     setState(STATES.GAME_OVER);
   }
 
@@ -1382,6 +1401,81 @@
   }
 
   let victoryBurst = 0;
+  let shutdownProgress = 0;
+  let shutdownParticles = [];
+
+  function renderGameOverReactor(now) {
+    if (!gameoverReactorCtx || !gameoverReactorCanvas) return;
+    const w = gameoverReactorCanvas.width;
+    const h = gameoverReactorCanvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const t = now * 0.001;
+
+    shutdownProgress = Math.min(1, shutdownProgress + (prefersReducedMotion ? 0.05 : 0.014));
+    const power = 1 - shutdownProgress;
+
+    gameoverReactorCtx.clearRect(0, 0, w, h);
+
+    // Dimming red/orange warning halo
+    const halo = gameoverReactorCtx.createRadialGradient(cx, cy, 6, cx, cy, 72);
+    halo.addColorStop(0, `rgba(239, 68, 68, ${0.14 + power * 0.26})`);
+    halo.addColorStop(0.55, `rgba(249, 115, 22, ${0.06 + power * 0.12})`);
+    halo.addColorStop(1, 'transparent');
+    gameoverReactorCtx.fillStyle = halo;
+    gameoverReactorCtx.beginPath();
+    gameoverReactorCtx.arc(cx, cy, 72, 0, Math.PI * 2);
+    gameoverReactorCtx.fill();
+
+    // Decelerating containment rings
+    const spin = prefersReducedMotion ? 0 : t * (0.2 + power * 1.4);
+    gameoverReactorCtx.save();
+    gameoverReactorCtx.translate(cx, cy);
+    gameoverReactorCtx.rotate(spin);
+    gameoverReactorCtx.strokeStyle = `rgba(239, 68, 68, ${0.35 + power * 0.5})`;
+    gameoverReactorCtx.lineWidth = 2.2;
+    gameoverReactorCtx.setLineDash([14, 10]);
+    gameoverReactorCtx.beginPath();
+    gameoverReactorCtx.arc(0, 0, 52, 0, Math.PI * 2);
+    gameoverReactorCtx.stroke();
+
+    gameoverReactorCtx.rotate(-spin * 1.8);
+    gameoverReactorCtx.strokeStyle = `rgba(249, 115, 22, ${0.25 + power * 0.45})`;
+    gameoverReactorCtx.lineWidth = 1.8;
+    gameoverReactorCtx.setLineDash([8, 12]);
+    gameoverReactorCtx.beginPath();
+    gameoverReactorCtx.arc(0, 0, 40, 0, Math.PI * 2);
+    gameoverReactorCtx.stroke();
+    gameoverReactorCtx.restore();
+
+    // Fading ember particles
+    shutdownParticles.forEach(p => {
+      if (!prefersReducedMotion && p.alpha > 0) {
+        p.dist += p.speed * 0.016;
+        p.alpha = Math.max(0, p.alpha - 0.008);
+      }
+      if (p.alpha <= 0.01) return;
+      const px = cx + Math.cos(p.angle) * p.dist;
+      const py = cy + Math.sin(p.angle) * p.dist;
+      gameoverReactorCtx.globalAlpha = p.alpha;
+      gameoverReactorCtx.fillStyle = p.color;
+      gameoverReactorCtx.beginPath();
+      gameoverReactorCtx.arc(px, py, p.size, 0, Math.PI * 2);
+      gameoverReactorCtx.fill();
+    });
+    gameoverReactorCtx.globalAlpha = 1;
+
+    // Powering-down core sphere
+    const coreR = 16 + power * 10;
+    const coreGrad = gameoverReactorCtx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, coreR);
+    coreGrad.addColorStop(0, power > 0.2 ? '#fca5a5' : '#64748b');
+    coreGrad.addColorStop(0.45, `rgba(239, 68, 68, ${0.35 + power * 0.65})`);
+    coreGrad.addColorStop(1, '#090914');
+    gameoverReactorCtx.fillStyle = coreGrad;
+    gameoverReactorCtx.beginPath();
+    gameoverReactorCtx.arc(cx, cy, coreR, 0, Math.PI * 2);
+    gameoverReactorCtx.fill();
+  }
 
   function renderVictoryReactor(now) {
     if (!victoryReactorCtx || !victoryReactorCanvas) return;
@@ -1474,6 +1568,8 @@
       renderMenuReactor(now);
     } else if (gameState === STATES.GAME_COMPLETED) {
       renderVictoryReactor(now);
+    } else if (gameState === STATES.GAME_OVER) {
+      renderGameOverReactor(now);
     }
     requestAnimationFrame(loop);
   }
@@ -1733,15 +1829,22 @@
     setState(STATES.MENU);
   });
 
-  document.getElementById('btn-retry').addEventListener('click', () => {
-    window.ReactorAudio.playClick();
-    startLevel(currentLevelIndex);
-  });
+  if (btnRetry) {
+    btnRetry.addEventListener('click', () => {
+      if (isLevelTransitioning || gameState !== STATES.GAME_OVER) return;
+      isLevelTransitioning = true;
+      btnRetry.disabled = true;
+      window.ReactorAudio.playClick();
+      startLevel(currentLevelIndex);
+    });
+  }
   document.getElementById('btn-go-levels').addEventListener('click', () => {
+    if (isLevelTransitioning || gameState !== STATES.GAME_OVER) return;
     window.ReactorAudio.playClick();
     setState(STATES.LEVEL_SELECT);
   });
   document.getElementById('btn-go-menu').addEventListener('click', () => {
+    if (isLevelTransitioning || gameState !== STATES.GAME_OVER) return;
     window.ReactorAudio.playClick();
     setState(STATES.MENU);
   });
