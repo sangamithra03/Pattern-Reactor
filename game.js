@@ -78,6 +78,9 @@
   const gameoverReactorCtx = gameoverReactorCanvas ? gameoverReactorCanvas.getContext('2d') : null;
   const btnGcPlayAgain = document.getElementById('btn-gc-play-again');
   const btnRetry = document.getElementById('btn-retry');
+  const pauseLevelEl = document.getElementById('pause-level');
+  const pauseScoreEl = document.getElementById('pause-score');
+  const pauseStabilityEl = document.getElementById('pause-stability');
   const btnMenuSound = document.getElementById('btn-menu-sound');
   const btnSettingSound = document.getElementById('btn-setting-sound');
   const btnSettingShake = document.getElementById('btn-setting-shake');
@@ -257,14 +260,22 @@
     Object.values(screens).forEach(el => el.classList.add('hidden'));
     hudEl.classList.add('hidden');
     gameplayUiEl.classList.add('hidden');
+    gameplayUiEl.classList.remove('is-paused');
 
     if (newState === STATES.PLAYING) {
       hudEl.classList.remove('hidden');
       gameplayUiEl.classList.remove('hidden');
+      lastFrameTime = performance.now();
       window.ReactorAudio.startHum();
     } else if (newState === STATES.PAUSED) {
+      const cfg = window.REACTOR_LEVELS[currentLevelIndex];
+      if (pauseLevelEl && cfg) pauseLevelEl.textContent = `${cfg.id} / ${window.REACTOR_LEVELS.length}`;
+      if (pauseScoreEl) pauseScoreEl.textContent = totalScore.toLocaleString();
+      if (pauseStabilityEl) pauseStabilityEl.textContent = `${Math.max(0, Math.round(stability))}%`;
+
       hudEl.classList.remove('hidden');
       gameplayUiEl.classList.remove('hidden');
+      gameplayUiEl.classList.add('is-paused');
       screens.PAUSED.classList.remove('hidden');
       window.ReactorAudio.stopHum();
     } else {
@@ -499,6 +510,7 @@
 
     targetTabsEl.querySelectorAll('.target-tab').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (gameState !== STATES.PLAYING || isResolvingTile || isLevelTransitioning) return;
         window.ReactorAudio.playClick();
         activeTargetIndex = Number(btn.dataset.targetIdx);
         renderTargetTabs();
@@ -895,6 +907,7 @@
 
   // ==================== MAIN UPDATE & RENDER LOOP ====================
   function update(dt) {
+    if (gameState === STATES.PAUSED) return;
     if (transitionPulse > 0) transitionPulse = Math.max(0, transitionPulse - dt * 1.5);
 
     if (displayedScore !== totalScore) {
@@ -1106,7 +1119,7 @@
         harmonicColor = '#fb923c';
       }
 
-      const breathe = prefersReducedMotion ? 0 : Math.sin(nowSec * 3.1 + idx) * 0.035;
+      const breathe = (prefersReducedMotion || gameState === STATES.PAUSED) ? 0 : Math.sin(nowSec * 3.1 + idx) * 0.035;
       const r = c.radius * (1 + breathe + c.pulse * 0.15);
 
       // 1. Balanced ambient reactor lighting halo
@@ -1670,11 +1683,31 @@
     });
   });
 
+  function togglePause() {
+    if (isLevelTransitioning || isResolvingTile) return;
+    if (gameState === STATES.PLAYING) {
+      window.ReactorAudio.playClick();
+      setState(STATES.PAUSED);
+    } else if (gameState === STATES.PAUSED) {
+      window.ReactorAudio.playClick();
+      setState(STATES.PLAYING);
+    }
+  }
+
   window.addEventListener('keydown', e => {
+    if (e.repeat) return;
     const key = e.key.toLowerCase();
 
     if (key === 'm') {
       toggleSound();
+      return;
+    }
+
+    if (key === 'p' || key === 'escape') {
+      if (gameState === STATES.PLAYING || gameState === STATES.PAUSED) {
+        e.preventDefault();
+        togglePause();
+      }
       return;
     }
 
@@ -1695,16 +1728,10 @@
           renderTargetTabs();
           renderActivePattern();
         }
-      } else if (key === 'p' || key === 'escape') {
-        window.ReactorAudio.playClick();
-        setState(STATES.PAUSED);
       } else if (key === 'r') {
         window.ReactorAudio.playClick();
         startLevel(currentLevelIndex);
       }
-    } else if (gameState === STATES.PAUSED && (key === 'p' || key === 'escape')) {
-      window.ReactorAudio.playClick();
-      setState(STATES.PLAYING);
     }
   });
 
@@ -1763,26 +1790,30 @@
 
   // HUD & Pause buttons
   document.getElementById('btn-hud-pause').addEventListener('click', () => {
-    window.ReactorAudio.playClick();
-    setState(STATES.PAUSED);
+    togglePause();
   });
   document.getElementById('btn-hud-restart').addEventListener('click', () => {
+    if (gameState !== STATES.PLAYING || isLevelTransitioning) return;
     window.ReactorAudio.playClick();
     startLevel(currentLevelIndex);
   });
   document.getElementById('btn-resume').addEventListener('click', () => {
+    if (gameState !== STATES.PAUSED) return;
     window.ReactorAudio.playClick();
     setState(STATES.PLAYING);
   });
   document.getElementById('btn-pause-restart').addEventListener('click', () => {
+    if (gameState !== STATES.PAUSED) return;
     window.ReactorAudio.playClick();
     startLevel(currentLevelIndex);
   });
   document.getElementById('btn-pause-levels').addEventListener('click', () => {
+    if (gameState !== STATES.PAUSED) return;
     window.ReactorAudio.playClick();
     setState(STATES.LEVEL_SELECT);
   });
   document.getElementById('btn-pause-menu').addEventListener('click', () => {
+    if (gameState !== STATES.PAUSED) return;
     window.ReactorAudio.playClick();
     setState(STATES.MENU);
   });

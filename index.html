@@ -242,14 +242,21 @@
 
     <!-- ==================== PAUSED ==================== -->
     <section id="screen-pause" class="overlay-screen hidden" aria-label="Game Paused">
-      <div class="panel">
+      <div class="panel pause-panel">
         <div class="status-pill info">STASIS FIELD ACTIVE</div>
-        <h2 class="neon-cyan">REACTOR PAUSED</h2>
-        <p class="panel-sub">Containment field held in stasis.</p>
+        <h2 class="pause-title">GAME PAUSED</h2>
+        <p class="panel-sub">Reactor containment held in stasis. Press Esc or Resume to continue.</p>
+        <div class="stats-grid pause-stats-grid">
+          <div class="stat-box"><span>SECTOR</span><strong id="pause-level">1 / 8</strong></div>
+          <div class="stat-box"><span>SCORE</span><strong id="pause-score">0</strong></div>
+          <div class="stat-box"><span>STABILITY</span><strong id="pause-stability">100%</strong></div>
+        </div>
         <div class="menu-buttons">
-          <button id="btn-resume" class="btn btn-primary">▶ RESUME</button>
-          <button id="btn-pause-restart" class="btn btn-secondary">↻ RESTART LEVEL</button>
-          <button id="btn-pause-levels" class="btn btn-secondary">◫ LEVEL SELECT</button>
+          <button id="btn-resume" class="btn btn-primary btn-play-hero">▶ RESUME</button>
+          <div class="menu-sub-grid">
+            <button id="btn-pause-restart" class="btn btn-secondary">↻ RESTART</button>
+            <button id="btn-pause-levels" class="btn btn-secondary">◫ LEVEL SELECT</button>
+          </div>
           <button id="btn-pause-menu" class="btn btn-ghost">⌂ MAIN MENU</button>
         </div>
       </div>
