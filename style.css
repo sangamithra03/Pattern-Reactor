@@ -41,6 +41,14 @@ body {
   font-family: var(--font-display);
 }
 
+.choice-btn,
+.btn,
+.icon-btn,
+.target-tab,
+.level-card {
+  touch-action: manipulation;
+}
+
 .app-shell {
   position: relative;
   width: 100%;
@@ -149,6 +157,7 @@ body {
 .hud {
   position: relative;
   z-index: 10;
+  flex-shrink: 0;
   margin: 10px 16px 0;
   padding: 10px 16px;
   display: flex;
@@ -325,12 +334,12 @@ body {
 .game-workspace {
   position: relative;
   z-index: 5;
-  flex: 1;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  padding: 10px 16px 16px;
+  justify-content: flex-start;
+  padding: 8px 16px 14px;
   gap: 10px;
 }
 
@@ -338,8 +347,9 @@ body {
   position: relative;
   width: 100%;
   max-width: 1120px;
-  flex: 1 1 250px;
-  min-height: 220px;
+  flex: 1 1 180px;
+  min-height: 150px;
+  max-height: 36dvh;
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid rgba(0, 240, 255, 0.2);
@@ -358,6 +368,7 @@ body {
 .gameplay-ui {
   width: 100%;
   max-width: 920px;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1161,139 +1172,6 @@ body {
   color: var(--cyan);
 }
 
-/* ==================== RESPONSIVE: TABLET & MOBILE ==================== */
-@media (max-width: 900px) {
-  .hud-brand {
-    display: none;
-  }
-}
-
-@media (max-width: 768px) {
-  .hud {
-    margin: 8px 10px 0;
-    padding: 8px 10px;
-    gap: 8px;
-  }
-
-  .hud-stats-group {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-  }
-
-  .hud-badge {
-    min-width: 0;
-    padding: 4px 6px;
-  }
-
-  .hud-stability-wrap {
-    flex: 1 1 180px;
-    max-width: none;
-  }
-
-  .game-workspace {
-    padding: 8px 10px 18px;
-    gap: 10px;
-    justify-content: flex-start;
-  }
-
-  .reactor-stage {
-    flex: 0 0 auto;
-    height: 210px;
-    min-height: 190px;
-  }
-
-  .pattern-panel {
-    padding: 12px;
-  }
-
-  .pattern-panel-header {
-    justify-content: center;
-    margin-bottom: 10px;
-  }
-
-  .pattern-slot {
-    width: 48px;
-    height: 48px;
-  }
-
-  .choice-btn {
-    min-width: 64px;
-    height: 58px;
-    padding: 0 12px;
-  }
-
-  .choice-key {
-    display: none;
-  }
-
-  .overlay-screen {
-    padding: 14px;
-    align-items: flex-start;
-  }
-
-  .panel {
-    padding: 20px 18px;
-  }
-
-  .menu-panel {
-    padding: 20px 16px;
-  }
-
-  .menu-hero-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-
-  .menu-reactor-frame {
-    width: 200px;
-    padding: 10px;
-  }
-
-  #menu-reactor-canvas {
-    width: 170px;
-    height: 170px;
-  }
-
-  .menu-content {
-    text-align: center;
-  }
-
-  .menu-progress-row {
-    justify-content: center;
-  }
-}
-
-@media (max-width: 400px) {
-  .menu-sub-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .reactor-stage {
-    height: 185px;
-    min-height: 170px;
-  }
-
-  .pattern-slot {
-    width: 44px;
-    height: 44px;
-  }
-
-  .choice-btn {
-    min-width: 58px;
-    height: 54px;
-  }
-
-  .level-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .pause-stats-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* ==================== PAUSE OVERLAY ==================== */
 .gameplay-ui.is-paused {
   pointer-events: none;
@@ -1340,11 +1218,259 @@ body {
   min-height: 46px;
 }
 
-@media (max-height: 540px) and (orientation: landscape) {
+/* ==================== RESPONSIVE: TABLET & MOBILE ==================== */
+@media (hover: none) {
+
+  .choice-btn:hover:not(:disabled),
+  .btn:hover,
+  .icon-btn:hover,
+  .level-card:hover:not(.locked) {
+    transform: none;
+  }
+
+  .choice-btn:active:not(:disabled) {
+    transform: scale(0.94);
+    border-color: var(--cyan);
+    box-shadow: 0 0 20px rgba(0, 240, 255, 0.55);
+  }
+}
+
+@media (max-width: 900px) {
+  .hud-brand {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .hud {
+    margin: 6px 8px 0;
+    padding: 7px 9px;
+    gap: 6px;
+  }
+
+  .hud-stats-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+
+  .hud-badge {
+    min-width: 0;
+    padding: 4px 5px;
+  }
+
+  .hud-value {
+    font-size: 0.85rem;
+  }
+
+  .hud-stability-wrap {
+    flex: 1 1 150px;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .game-workspace {
+    padding: 6px 8px 14px;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+
   .reactor-stage {
     flex: 0 0 auto;
-    height: 165px;
-    min-height: 150px;
+    height: clamp(140px, 24dvh, 200px);
+    min-height: 135px;
+  }
+
+  .level-banner {
+    padding: 5px 10px;
+    gap: 4px 10px;
+    font-size: 0.78rem;
+  }
+
+  .pattern-panel {
+    padding: 10px 10px 12px;
+  }
+
+  .pattern-panel-header {
+    justify-content: center;
+    margin-bottom: 8px;
+  }
+
+  .pattern-sequence {
+    gap: 7px;
+  }
+
+  .pattern-slot {
+    width: 46px;
+    height: 46px;
+  }
+
+  .choices-panel {
+    gap: 8px;
+  }
+
+  .choice-btn {
+    min-width: 62px;
+    height: 54px;
+    padding: 0 10px;
+  }
+
+  .choice-key {
+    display: none;
+  }
+
+  .overlay-screen {
+    padding: 12px;
+    align-items: flex-start;
+  }
+
+  .panel {
+    padding: 18px 16px;
+  }
+
+  .panel-header {
+    flex-wrap: wrap;
+  }
+
+  .menu-panel {
+    padding: 18px 14px;
+  }
+
+  .menu-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .menu-reactor-frame {
+    width: 190px;
+    padding: 8px;
+  }
+
+  #menu-reactor-canvas {
+    width: 160px;
+    height: 160px;
+  }
+
+  .menu-content {
+    text-align: center;
+  }
+
+  .menu-progress-row {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 400px) {
+  .menu-sub-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .reactor-stage {
+    height: clamp(130px, 22dvh, 175px);
+    min-height: 125px;
+  }
+
+  .pattern-slot {
+    width: 42px;
+    height: 42px;
+  }
+
+  .choice-btn {
+    min-width: 56px;
+    height: 52px;
+  }
+
+  .level-grid,
+  .instructions-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pause-stats-grid,
+  .victory-stats-grid,
+  .gameover-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 350px) {
+  .hud-stats-group {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .pattern-sequence {
+    gap: 5px;
+  }
+
+  .pattern-slot {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+  }
+
+  .choice-btn {
+    min-width: 52px;
+    height: 48px;
+    padding: 0 8px;
+  }
+
+  .panel {
+    padding: 16px 12px;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .hud {
+    margin: 5px 10px 0;
+    padding: 5px 10px;
+    gap: 6px;
+  }
+
+  .hud-stats-group {
+    width: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .game-workspace {
+    display: grid;
+    grid-template-columns: minmax(170px, 36%) 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px 10px;
+  }
+
+  .reactor-stage {
+    height: clamp(150px, 56dvh, 250px);
+    min-height: 140px;
+  }
+
+  .gameplay-ui {
+    gap: 6px;
+  }
+
+  .level-banner {
+    display: none;
+  }
+
+  .pattern-panel {
+    padding: 8px 10px;
+  }
+
+  .pattern-slot {
+    width: 42px;
+    height: 42px;
+  }
+
+  .choice-btn {
+    min-width: 54px;
+    height: 46px;
   }
 
   .overlay-screen {

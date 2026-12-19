@@ -32,9 +32,10 @@
   }
 
   function createEntities() {
+    const smallMobile = width <= 400;
     const mobile = isMobileViewport();
-    const starCount = mobile ? 26 : 54;
-    const particleCount = mobile ? 16 : 30;
+    const starCount = smallMobile ? 18 : mobile ? 26 : 54;
+    const particleCount = smallMobile ? 10 : mobile ? 16 : 30;
 
     stars = Array.from({ length: starCount }, () => ({
       x: Math.random() * width,
