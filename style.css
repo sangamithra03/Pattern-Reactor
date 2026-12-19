@@ -1022,7 +1022,7 @@ body {
 .settings-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   text-align: left;
 }
 
@@ -1030,16 +1030,71 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   background: var(--bg-card);
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  border: 1px solid rgba(59, 130, 246, 0.28);
   border-radius: 12px;
-  padding: 14px 16px;
+  padding: 11px 14px;
+  transition: border-color 0.16s ease;
+}
+
+.setting-row:hover {
+  border-color: rgba(0, 240, 255, 0.45);
 }
 
 .setting-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.setting-ico {
   font-size: 0.95rem;
+}
+
+.slider-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.audio-slider {
+  width: 118px;
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
+
+.slider-value {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--cyan);
+  min-width: 38px;
+  text-align: right;
+}
+
+.btn-toggle-off {
+  opacity: 0.68;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+@media (max-width: 480px) {
+  .setting-slider-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .slider-control {
+    justify-content: space-between;
+  }
+
+  .audio-slider {
+    flex: 1;
+    width: auto;
+  }
 }
 
 .setting-desc {
@@ -1262,6 +1317,7 @@ body {
     opacity: 0;
     transform: translateY(10px) scale(0.96);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);

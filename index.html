@@ -217,10 +217,34 @@
         <div class="settings-list">
           <div class="setting-row">
             <div>
-              <div class="setting-title">Audio &amp; Reactor Hum</div>
-              <div class="setting-desc">Enable synthesized sound effects and ambient reactor hum</div>
+              <div class="setting-title"><span class="setting-ico" aria-hidden="true">🔊</span> Master Sound</div>
+              <div class="setting-desc">Enable or mute all game audio</div>
             </div>
             <button id="btn-setting-sound" class="btn btn-secondary btn-sm">ON</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title"><span class="setting-ico" aria-hidden="true">🎵</span> Background Music</div>
+              <div class="setting-desc">Futuristic ambient reactor soundtrack</div>
+            </div>
+            <button id="btn-setting-music" class="btn btn-secondary btn-sm">ON</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title"><span class="setting-ico" aria-hidden="true">⚡</span> Sound Effects</div>
+              <div class="setting-desc">Tile selections, chimes, alerts, and transitions</div>
+            </div>
+            <button id="btn-setting-sfx" class="btn btn-secondary btn-sm">ON</button>
+          </div>
+          <div class="setting-row setting-slider-row">
+            <div>
+              <div class="setting-title"><span class="setting-ico" aria-hidden="true">🎚</span> Master Volume</div>
+              <div class="setting-desc">Adjust overall audio output level</div>
+            </div>
+            <div class="slider-control">
+              <input id="range-setting-volume" class="audio-slider" type="range" min="0" max="100" value="70" aria-label="Master Volume" />
+              <span id="setting-volume-value" class="slider-value">70%</span>
+            </div>
           </div>
           <div class="setting-row">
             <div>
