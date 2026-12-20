@@ -607,8 +607,14 @@
   }
 
   // ==================== ANSWER HANDLING & SCORING ====================
+  let lastChoiceTapTime = 0;
+
   function handleChoiceSelection(choiceIdx) {
-    if (gameState !== STATES.PLAYING || isResolvingTile) return;
+    if (gameState !== STATES.PLAYING || isResolvingTile || isLevelTransitioning) return;
+    const nowMs = performance.now();
+    if (nowMs - lastChoiceTapTime < 120) return;
+    lastChoiceTapTime = nowMs;
+
     const target = targets[activeTargetIndex];
     if (!target || target.solved) return;
 
@@ -1753,7 +1759,9 @@
     }
   }
 
-  // ==================== INPUT LISTENERS ====================
+  // ==================== INPUT LISTENERS (POINTER EVENTS + KEYBOARD) ====================
+  let canvasTapStart = null;
+
   function updatePointerPos(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
     pointer.x = clientX - rect.left;
@@ -1761,44 +1769,79 @@
     pointer.active = true;
   }
 
-  canvas.addEventListener('mousemove', e => {
+  canvas.addEventListener('pointerdown', e => {
+    if (!e.isPrimary) return;
     updatePointerPos(e.clientX, e.clientY);
+    canvasTapStart = { x: e.clientX, y: e.clientY, pointerType: e.pointerType };
   });
 
-  canvas.addEventListener('mouseleave', () => {
-    pointer.active = false;
+  canvas.addEventListener('pointermove', e => {
+    if (!e.isPrimary) return;
+    if (e.pointerType === 'mouse' || e.buttons > 0) {
+      updatePointerPos(e.clientX, e.clientY);
+    }
   });
 
-  canvas.addEventListener('touchstart', e => {
-    if (e.touches && e.touches[0]) {
-      updatePointerPos(e.touches[0].clientX, e.touches[0].clientY);
-    }
-  }, { passive: true });
-
-  canvas.addEventListener('touchmove', e => {
-    if (e.touches && e.touches[0]) {
-      updatePointerPos(e.touches[0].clientX, e.touches[0].clientY);
-    }
-  }, { passive: true });
-
-  canvas.addEventListener('touchend', () => {
-    pointer.active = false;
-  }, { passive: true });
-
-  canvas.addEventListener('click', e => {
-    if (gameState !== STATES.PLAYING || cores.length <= 1) return;
-    const rect = canvas.getBoundingClientRect();
-    const cx = e.clientX - rect.left;
-    const cy = e.clientY - rect.top;
-    cores.forEach((c, idx) => {
-      if (circleCircleCollide(cx, cy, 8, c.x, c.y, c.radius * 1.6)) {
-        window.ReactorAudio.playClick();
-        activeTargetIndex = idx % targets.length;
-        renderTargetTabs();
-        renderActivePattern();
+  canvas.addEventListener('pointerup', e => {
+    if (!e.isPrimary) return;
+    if (canvasTapStart && gameState === STATES.PLAYING && cores.length > 1) {
+      const dx = e.clientX - canvasTapStart.x;
+      const dy = e.clientY - canvasTapStart.y;
+      if (dx * dx + dy * dy <= 196) {
+        const rect = canvas.getBoundingClientRect();
+        const cx = e.clientX - rect.left;
+        const cy = e.clientY - rect.top;
+        cores.forEach((c, idx) => {
+          if (circleCircleCollide(cx, cy, 12, c.x, c.y, c.radius * 1.65)) {
+            window.ReactorAudio.playClick();
+            activeTargetIndex = idx % targets.length;
+            renderTargetTabs();
+            renderActivePattern();
+          }
+        });
       }
-    });
+    }
+    canvasTapStart = null;
+    if (e.pointerType !== 'mouse') {
+      pointer.active = false;
+    }
   });
+
+  canvas.addEventListener('pointercancel', () => {
+    canvasTapStart = null;
+    pointer.active = false;
+  });
+
+  canvas.addEventListener('pointerleave', e => {
+    if (e.pointerType === 'mouse') {
+      pointer.active = false;
+    }
+  });
+
+  // Immediate touch/press visual feedback for all interactive tiles and buttons
+  const PRESSABLE_SELECTOR = '.choice-btn, .btn, .icon-btn, .target-tab';
+  let activePressedEl = null;
+
+  document.addEventListener('pointerdown', e => {
+    if (!e.isPrimary) return;
+    const el = e.target && e.target.closest ? e.target.closest(PRESSABLE_SELECTOR) : null;
+    if (!el || el.disabled) return;
+    if (activePressedEl && activePressedEl !== el) {
+      activePressedEl.classList.remove('is-touch-active');
+    }
+    activePressedEl = el;
+    el.classList.add('is-touch-active');
+  }, { passive: true });
+
+  function clearPressedEl() {
+    if (activePressedEl) {
+      activePressedEl.classList.remove('is-touch-active');
+      activePressedEl = null;
+    }
+  }
+
+  document.addEventListener('pointerup', clearPressedEl, { passive: true });
+  document.addEventListener('pointercancel', clearPressedEl, { passive: true });
 
   function togglePause() {
     if (isLevelTransitioning || isResolvingTile) return;

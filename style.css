@@ -47,6 +47,14 @@ body {
 .target-tab,
 .level-card {
   touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.choices-panel,
+.target-tabs {
+  touch-action: none;
 }
 
 .app-shell {
@@ -586,8 +594,18 @@ body {
   box-shadow: 0 0 22px rgba(0, 240, 255, 0.48);
 }
 
-.choice-btn:active {
-  transform: scale(0.96);
+.choice-btn:active,
+.choice-btn.is-touch-active {
+  transform: scale(0.94);
+  border-color: var(--cyan);
+  box-shadow: 0 0 20px rgba(0, 240, 255, 0.55);
+}
+
+.btn.is-touch-active,
+.icon-btn.is-touch-active,
+.target-tab.is-touch-active {
+  transform: scale(0.95);
+  filter: brightness(1.12);
 }
 
 .choice-key {
