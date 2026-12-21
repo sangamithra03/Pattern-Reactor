@@ -45,10 +45,15 @@
   };
 
   const hudBadgeLevel = document.getElementById('hud-badge-level');
+  const hudBadgeScore = document.getElementById('hud-badge-score');
   const hudBadgeMistakes = document.getElementById('hud-badge-mistakes');
   const hudBadgeTimer = document.getElementById('hud-badge-timer');
   const hudLevel = document.getElementById('hud-level');
   const hudScore = document.getElementById('hud-score');
+  const hudBest = document.getElementById('hud-best');
+  const lcRecordPill = document.getElementById('lc-record-pill');
+  const goRecordPill = document.getElementById('go-record-pill');
+  const gcRecordPill = document.getElementById('gc-record-pill');
   const hudStreak = document.getElementById('hud-streak');
   const hudStabilityText = document.getElementById('hud-stability-text');
   const hudStabilityBar = document.getElementById('hud-stability-bar');
@@ -154,6 +159,7 @@
   let totalScore = 0;
   let displayedScore = 0;
   let lastScoreTarget = 0;
+  let isNewRecord = false;
   let levelScore = 0;
   let streak = 0;
   let stability = 100;
@@ -384,6 +390,7 @@
       totalScore = 0;
       displayedScore = 0;
       lastScoreTarget = 0;
+      isNewRecord = false;
     }
     levelScore = 0;
     streak = 0;
@@ -735,6 +742,7 @@
       const earned = 100 + streakBonus;
       levelScore += earned;
       totalScore += earned;
+      checkAndSaveHighScore();
 
       stability = Math.min(100, stability + 12);
       patternsCompleted++;
@@ -826,10 +834,7 @@
 
     levelScore += bonusTotal;
     totalScore += bonusTotal;
-
-    if (totalScore > saveData.bestScore) {
-      saveData.bestScore = totalScore;
-    }
+    checkAndSaveHighScore();
     if (!saveData.completedLevels.includes(cfg.id)) {
       saveData.completedLevels.push(cfg.id);
     }
@@ -848,6 +853,7 @@
         window.ReactorAudio.playVictory();
         document.getElementById('gc-score').textContent = totalScore.toLocaleString();
         document.getElementById('gc-best').textContent = saveData.bestScore.toLocaleString();
+        if (gcRecordPill) gcRecordPill.classList.toggle('hidden', !isNewRecord);
         const gcLevelsEl = document.getElementById('gc-levels-completed');
         if (gcLevelsEl) {
           gcLevelsEl.textContent = `${saveData.completedLevels.length} / ${window.REACTOR_LEVELS.length}`;
@@ -861,6 +867,7 @@
         document.getElementById('lc-time-bonus').textContent = `+${timeBonus}`;
         document.getElementById('lc-perfect-bonus').textContent = `+${perfectBonus}`;
         document.getElementById('lc-stability').textContent = `${Math.round(stability)}%`;
+        if (lcRecordPill) lcRecordPill.classList.toggle('hidden', !isNewRecord);
         if (btnNextLevel) btnNextLevel.disabled = false;
         setState(STATES.LEVEL_COMPLETED);
       }
@@ -902,10 +909,7 @@
       });
     });
 
-    if (totalScore > saveData.bestScore) {
-      saveData.bestScore = totalScore;
-      persistSave();
-    }
+    checkAndSaveHighScore();
 
     const cfg = window.REACTOR_LEVELS[currentLevelIndex];
     shutdownProgress = 0;
@@ -925,14 +929,25 @@
       goLevelEl.textContent = `SECTOR 0${cfg.id}`;
     }
     document.getElementById('go-best').textContent = saveData.bestScore.toLocaleString();
+    if (goRecordPill) goRecordPill.classList.toggle('hidden', !isNewRecord);
     if (btnRetry) btnRetry.disabled = false;
     setState(STATES.GAME_OVER);
+  }
+
+  function checkAndSaveHighScore() {
+    if (totalScore > saveData.bestScore) {
+      saveData.bestScore = totalScore;
+      isNewRecord = true;
+      persistSave();
+    }
   }
 
   // ==================== HUD & VISUAL FX HELPERS ====================
   const hudCache = {
     level: '',
     score: '',
+    best: '',
+    newRecord: null,
     streak: '',
     patterns: '',
     progressPct: -1,
@@ -961,6 +976,16 @@
     if (hudCache.score !== scoreStr) {
       hudCache.score = scoreStr;
       hudScore.textContent = scoreStr;
+    }
+
+    const bestStr = `BEST ${saveData.bestScore.toLocaleString()}`;
+    if (hudBest && hudCache.best !== bestStr) {
+      hudCache.best = bestStr;
+      hudBest.textContent = bestStr;
+    }
+    if (hudBadgeScore && hudCache.newRecord !== isNewRecord) {
+      hudCache.newRecord = isNewRecord;
+      hudBadgeScore.classList.toggle('is-new-record', isNewRecord);
     }
 
     const streakStr = `${streak}x`;

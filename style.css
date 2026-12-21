@@ -267,6 +267,39 @@ body {
   font-weight: 700;
 }
 
+.hud-subvalue {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  margin-top: 1px;
+}
+
+.hud-badge.is-new-record {
+  border-color: rgba(234, 179, 8, 0.72);
+  box-shadow: 0 0 14px rgba(234, 179, 8, 0.3);
+}
+
+.hud-badge.is-new-record .hud-subvalue {
+  color: #fde047;
+  font-weight: 700;
+}
+
+.record-pill {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #fde047;
+  background: rgba(234, 179, 8, 0.14);
+  border: 1px solid rgba(234, 179, 8, 0.55);
+  box-shadow: 0 0 14px rgba(234, 179, 8, 0.25);
+}
+
 .hud-stability-wrap {
   flex: 1 1 200px;
   max-width: 280px;

@@ -25,6 +25,7 @@
   let warningAlpha = 0;
   let boostTimer = 0;
   let rafId = null;
+  let enabled = true;
   let lastTime = performance.now();
 
   function isMobileViewport() {
@@ -72,7 +73,7 @@
   }
 
   function trigger(type) {
-    if (prefersReducedMotion) return;
+    if (!enabled || prefersReducedMotion) return;
     if (type === 'select') {
       boostTimer = 0.45;
       pulses.push({
@@ -202,8 +203,26 @@
     ctx.globalAlpha = 1;
   }
 
+  function setEnabled(val) {
+    enabled = Boolean(val);
+    const appEl = document.getElementById('app');
+    if (appEl) appEl.classList.toggle('bg-static', !enabled);
+
+    if (!enabled) {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      pulses = [];
+      warningAlpha = 0;
+      ctx.clearRect(0, 0, width, height);
+    } else {
+      startLoop();
+    }
+  }
+
   function loop(now) {
-    if (document.hidden) {
+    if (document.hidden || !enabled) {
       rafId = null;
       return;
     }
@@ -215,13 +234,13 @@
   }
 
   function startLoop() {
-    if (rafId !== null || document.hidden) return;
+    if (rafId !== null || document.hidden || !enabled) return;
     lastTime = performance.now();
     rafId = requestAnimationFrame(loop);
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
+    if (!document.hidden && enabled) {
       startLoop();
     } else if (rafId !== null) {
       cancelAnimationFrame(rafId);
@@ -229,10 +248,13 @@
     }
   });
 
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', () => {
+    resize();
+    if (!enabled) ctx.clearRect(0, 0, width, height);
+  });
 
   resize();
   startLoop();
 
-  global.ReactorBackground = { trigger };
+  global.ReactorBackground = { trigger, setEnabled };
 })(window);

@@ -33,6 +33,7 @@
         <div id="hud-badge-score" class="hud-badge">
           <span class="hud-label"><span class="hud-ico" aria-hidden="true">★</span> SCORE</span>
           <span id="hud-score" class="hud-value neon-blue">0</span>
+          <span id="hud-best" class="hud-subvalue">BEST 0</span>
         </div>
         <div class="hud-badge">
           <span class="hud-label"><span class="hud-ico" aria-hidden="true">⚡</span> STREAK</span>
@@ -342,6 +343,7 @@
       <div class="panel level-complete-panel">
         <div class="status-pill success">SECTOR STABILIZED</div>
         <h2 id="lc-title" class="neon-cyan">LEVEL 1 COMPLETE</h2>
+        <div id="lc-record-pill" class="record-pill hidden">★ NEW HIGH SCORE</div>
         <div class="stats-grid">
           <div class="stat-box"><span>LEVEL SCORE</span><strong id="lc-score">0</strong></div>
           <div class="stat-box"><span>TIME BONUS</span><strong id="lc-time-bonus">+0</strong></div>
@@ -376,6 +378,7 @@
         </div>
         <div class="status-pill danger"><span class="warn-led" aria-hidden="true"></span> CRITICAL SHUTDOWN</div>
         <h2 class="meltdown-title">REACTOR FAILURE</h2>
+        <div id="go-record-pill" class="record-pill hidden">★ NEW HIGH SCORE</div>
         <p id="go-reason" class="panel-sub">Reactor stability reached 0%.</p>
         <div class="stats-grid gameover-stats-grid">
           <div class="stat-box"><span>FINAL SCORE</span><strong id="go-score">0</strong></div>
@@ -400,6 +403,7 @@
         </div>
         <div class="status-pill success">ALL SECTORS SECURED</div>
         <h2 class="victory-title">REACTOR STABILIZED</h2>
+        <div id="gc-record-pill" class="record-pill hidden">★ NEW HIGH SCORE</div>
         <p class="panel-sub">You stabilized every reactor sector and prevented the final meltdown!</p>
         <div class="stats-grid victory-stats-grid">
           <div class="stat-box"><span>FINAL SCORE</span><strong id="gc-score">0</strong></div>
