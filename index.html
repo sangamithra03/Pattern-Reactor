@@ -158,10 +158,16 @@
 
     <!-- ==================== LEVEL SELECTION ==================== -->
     <section id="screen-levels" class="overlay-screen hidden" aria-label="Level Selection">
-      <div class="panel wide-panel">
+      <div class="panel wide-panel levels-panel">
         <div class="panel-header">
-          <h2>REACTOR SECTORS — LEVEL SELECT</h2>
-          <button id="btn-levels-back" class="btn btn-ghost btn-sm">← BACK</button>
+          <div>
+            <h2>REACTOR SECTORS — LEVEL SELECT</h2>
+            <div id="level-progress-text" class="settings-subtitle">0 / 8 Sectors Stabilized</div>
+          </div>
+          <button id="btn-levels-back" class="btn btn-ghost btn-sm">← BACK TO MENU</button>
+        </div>
+        <div class="level-progress-track" aria-hidden="true">
+          <div id="level-progress-bar" class="level-progress-fill" style="width: 0%"></div>
         </div>
         <div id="level-grid" class="level-grid"></div>
       </div>

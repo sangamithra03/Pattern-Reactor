@@ -1792,27 +1792,62 @@
   }
 
   // ==================== LEVEL SELECT & SETTINGS UI ====================
+  const levelProgressTextEl = document.getElementById('level-progress-text');
+  const levelProgressBarEl = document.getElementById('level-progress-bar');
+
   function renderLevelSelect() {
+    const totalLevels = window.REACTOR_LEVELS.length;
+    const completedCount = saveData.completedLevels.length;
+    if (levelProgressTextEl) {
+      levelProgressTextEl.textContent = `${completedCount} / ${totalLevels} Sectors Stabilized`;
+    }
+    if (levelProgressBarEl) {
+      const pct = Math.min(100, Math.round((completedCount / Math.max(1, totalLevels)) * 100));
+      levelProgressBarEl.style.width = `${pct}%`;
+    }
+
+    const highlightedIdx = Math.min(saveData.unlockedLevel - 1, Math.max(0, currentLevelIndex));
+
     levelGridEl.innerHTML = window.REACTOR_LEVELS.map((lvl, idx) => {
       const unlocked = lvl.id <= saveData.unlockedLevel;
       const completed = saveData.completedLevels.includes(lvl.id);
-      const cls = ['level-card', unlocked ? '' : 'locked', completed ? 'completed' : ''].filter(Boolean).join(' ');
+      const isSelected = unlocked && idx === highlightedIdx;
+      const cls = [
+        'level-card',
+        unlocked ? '' : 'locked',
+        completed ? 'completed' : '',
+        isSelected ? 'is-selected' : ''
+      ].filter(Boolean).join(' ');
       const icon = !unlocked ? '🔒' : completed ? '✅' : '⚡';
+      const stateText = !unlocked ? 'LOCKED' : completed ? 'COMPLETED' : 'UNLOCKED';
+      const stateCls = !unlocked ? 'state-locked' : completed ? 'state-done' : 'state-ready';
 
-      return `<div class="${cls}" data-level-idx="${idx}"${unlocked ? ' tabindex="0" role="button" aria-label="Sector ' + lvl.id + ': ' + lvl.name + '"' : ' aria-disabled="true"'}>
+      return `<div class="${cls}" style="--card-idx:${idx}" data-level-idx="${idx}"${unlocked ? ` tabindex="0" role="button" aria-label="Sector ${lvl.id}: ${lvl.name} (${stateText})"` : ` aria-disabled="true" aria-label="Sector ${lvl.id}: ${lvl.name} (Locked)"`}>
         <div class="level-card-top">
           <span class="level-num">SECTOR 0${lvl.id}</span>
           <span class="level-status-icon">${icon}</span>
         </div>
         <div class="level-card-name">${lvl.name}</div>
-        <span class="level-diff">${lvl.difficulty}</span>
+        <div class="level-card-meta">${lvl.patternsRequired} Patterns · ${lvl.timeLimit}s</div>
+        <div class="level-card-footer">
+          <span class="level-diff">${lvl.difficulty}</span>
+          <span class="level-state-badge ${stateCls}">${stateText}</span>
+        </div>
       </div>`;
     }).join('');
 
     levelGridEl.querySelectorAll('.level-card:not(.locked)').forEach(card => {
       const openLevel = () => {
-        window.ReactorAudio.playClick();
-        startLevel(Number(card.dataset.levelIdx));
+        if (isLevelTransitioning) return;
+        isLevelTransitioning = true;
+        const targetIdx = Number(card.dataset.levelIdx);
+        levelGridEl.querySelectorAll('.level-card').forEach(c => c.classList.remove('is-selected'));
+        card.classList.add('is-selected', 'is-launching');
+        window.ReactorAudio.playGameStart();
+        const delayMs = prefersReducedMotion ? 40 : 140;
+        setTimeout(() => {
+          startLevel(targetIdx, false);
+        }, delayMs);
       };
       card.addEventListener('click', openLevel);
       card.addEventListener('keydown', e => {
@@ -1820,6 +1855,15 @@
           e.preventDefault();
           openLevel();
         }
+      });
+    });
+
+    levelGridEl.querySelectorAll('.level-card.locked').forEach(card => {
+      card.addEventListener('click', () => {
+        window.ReactorAudio.playIncorrect();
+        card.classList.remove('shake-locked');
+        void card.offsetWidth;
+        card.classList.add('shake-locked');
       });
     });
   }
