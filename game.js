@@ -110,7 +110,7 @@
           shakeEnabled: parsed.shakeEnabled !== false
         };
       }
-    } catch (_) {}
+    } catch (_) { }
     return {
       bestScore: 0,
       unlockedLevel: 1,
@@ -128,7 +128,7 @@
   function persistSave() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
-    } catch (_) {}
+    } catch (_) { }
   }
 
   // ==================== GAME STATE ====================
@@ -147,6 +147,7 @@
 
   let targets = [];
   let activeTargetIndex = 0;
+  let focusedChoiceIndex = 0;
   let isResolvingTile = false;
   let tileTransitionTimer = null;
   let isLevelTransitioning = false;
@@ -288,6 +289,7 @@
     hudEl.classList.add('hidden');
     gameplayUiEl.classList.add('hidden');
     gameplayUiEl.classList.remove('is-paused');
+    if (gameWorkspaceEl) gameWorkspaceEl.classList.add('hidden');
 
     if (newState === STATES.PLAYING) {
       if (gameWorkspaceEl) gameWorkspaceEl.classList.remove('hidden');
@@ -302,6 +304,7 @@
       if (pauseScoreEl) pauseScoreEl.textContent = totalScore.toLocaleString();
       if (pauseStabilityEl) pauseStabilityEl.textContent = `${Math.max(0, Math.round(stability))}%`;
 
+      if (gameWorkspaceEl) gameWorkspaceEl.classList.remove('hidden');
       hudEl.classList.remove('hidden');
       gameplayUiEl.classList.remove('hidden');
       gameplayUiEl.classList.add('is-paused');
@@ -320,10 +323,15 @@
 
     if (newState !== STATES.PAUSED && !(prevState === STATES.PAUSED && newState === STATES.PLAYING)) {
       resetViewportScroll(screens[newState]);
+      requestAnimationFrame(() => {
+        resetViewportScroll(screens[newState]);
+        resizeCanvas();
+      });
+    } else {
+      requestAnimationFrame(resizeCanvas);
     }
 
     resizeCanvas();
-    requestAnimationFrame(resizeCanvas);
 
     if (newState === STATES.MENU) {
       layoutMenuCore();
@@ -332,6 +340,17 @@
       if (menuSectorsCleared) {
         menuSectorsCleared.textContent = `${saveData.completedLevels.length} / 8`;
       }
+      const playBtn = document.getElementById('btn-play');
+      if (playBtn) playBtn.focus({ preventScroll: true });
+    } else if (newState === STATES.PAUSED) {
+      const resumeBtn = document.getElementById('btn-resume');
+      if (resumeBtn) resumeBtn.focus({ preventScroll: true });
+    } else if (newState === STATES.LEVEL_COMPLETED) {
+      if (btnNextLevel) btnNextLevel.focus({ preventScroll: true });
+    } else if (newState === STATES.GAME_OVER) {
+      if (btnRetry) btnRetry.focus({ preventScroll: true });
+    } else if (newState === STATES.GAME_COMPLETED) {
+      if (btnGcPlayAgain) btnGcPlayAgain.focus({ preventScroll: true });
     } else if (newState === STATES.LEVEL_SELECT) {
       renderLevelSelect();
     } else if (newState === STATES.SETTINGS) {
@@ -557,11 +576,50 @@
     });
   }
 
+  function setFocusedChoice(idx, moveDomFocus = false) {
+    const btns = Array.from(choicesPanelEl.querySelectorAll('.choice-btn'));
+    if (btns.length === 0) return;
+
+    const enabledIndices = btns
+      .map((b, i) => (b.disabled ? -1 : i))
+      .filter(i => i !== -1);
+    if (enabledIndices.length === 0) return;
+
+    let targetIdx = idx;
+    if (!enabledIndices.includes(targetIdx)) {
+      targetIdx = enabledIndices[0];
+    }
+    focusedChoiceIndex = targetIdx;
+
+    btns.forEach((b, i) => {
+      b.classList.toggle('is-kb-focused', i === targetIdx);
+    });
+
+    if (moveDomFocus && btns[targetIdx]) {
+      btns[targetIdx].focus({ preventScroll: true });
+    }
+  }
+
+  function moveChoiceFocus(delta) {
+    const btns = Array.from(choicesPanelEl.querySelectorAll('.choice-btn'));
+    const enabledIndices = btns
+      .map((b, i) => (b.disabled ? -1 : i))
+      .filter(i => i !== -1);
+    if (enabledIndices.length === 0) return;
+
+    const curPos = enabledIndices.indexOf(focusedChoiceIndex);
+    const nextPos = curPos === -1
+      ? 0
+      : (curPos + delta + enabledIndices.length) % enabledIndices.length;
+    setFocusedChoice(enabledIndices[nextPos], true);
+  }
+
   function renderActivePattern() {
     const target = targets[activeTargetIndex];
     if (!target) return;
 
     isResolvingTile = false;
+    focusedChoiceIndex = 0;
     patternSequenceEl.classList.remove('sequence-complete');
 
     const puzzle = target.puzzle;
@@ -587,7 +645,9 @@
 
     choicesPanelEl.querySelectorAll('.choice-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        handleChoiceSelection(Number(btn.dataset.choiceIdx));
+        const idx = Number(btn.dataset.choiceIdx);
+        focusedChoiceIndex = idx;
+        handleChoiceSelection(idx);
       });
     });
 
@@ -702,6 +762,7 @@
       if (clickedBtn) {
         clickedBtn.disabled = true;
         clickedBtn.classList.add('tile-wrong', 'tile-disabled');
+        setFocusedChoice(focusedChoiceIndex, false);
       }
       const missingSlot = patternSequenceEl.querySelector('.pattern-slot.missing');
       if (missingSlot) {
@@ -1696,7 +1757,7 @@
       const cls = ['level-card', unlocked ? '' : 'locked', completed ? 'completed' : ''].filter(Boolean).join(' ');
       const icon = !unlocked ? '🔒' : completed ? '✅' : '⚡';
 
-      return `<div class="${cls}" data-level-idx="${idx}">
+      return `<div class="${cls}" data-level-idx="${idx}"${unlocked ? ' tabindex="0" role="button" aria-label="Sector ' + lvl.id + ': ' + lvl.name + '"' : ' aria-disabled="true"'}>
         <div class="level-card-top">
           <span class="level-num">SECTOR 0${lvl.id}</span>
           <span class="level-status-icon">${icon}</span>
@@ -1707,9 +1768,16 @@
     }).join('');
 
     levelGridEl.querySelectorAll('.level-card:not(.locked)').forEach(card => {
-      card.addEventListener('click', () => {
+      const openLevel = () => {
         window.ReactorAudio.playClick();
         startLevel(Number(card.dataset.levelIdx));
+      };
+      card.addEventListener('click', openLevel);
+      card.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openLevel();
+        }
       });
     });
   }
@@ -1854,8 +1922,16 @@
     }
   }
 
+  function isTypingTarget(el) {
+    if (!el) return false;
+    const tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+  }
+
   window.addEventListener('keydown', e => {
-    if (e.repeat) return;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isTypingTarget(e.target)) return;
+
     const key = e.key.toLowerCase();
 
     if (key === 'm') {
@@ -1863,32 +1939,51 @@
       return;
     }
 
-    if (key === 'p' || key === 'escape') {
+    if (key === 'escape') {
       if (gameState === STATES.PLAYING || gameState === STATES.PAUSED) {
         e.preventDefault();
         togglePause();
+      } else if (gameState === STATES.LEVEL_SELECT || gameState === STATES.INSTRUCTIONS || gameState === STATES.SETTINGS) {
+        e.preventDefault();
+        window.ReactorAudio.playClick();
+        setState(STATES.MENU);
       }
+      return;
+    }
+
+    if (key === 'p' && (gameState === STATES.PLAYING || gameState === STATES.PAUSED)) {
+      e.preventDefault();
+      togglePause();
       return;
     }
 
     if (gameState === STATES.PLAYING) {
       if (key >= '1' && key <= '6') {
-        handleChoiceSelection(Number(key) - 1);
-      } else if (key === 'tab' || key === 'arrowright') {
+        const idx = Number(key) - 1;
+        setFocusedChoice(idx, false);
+        handleChoiceSelection(idx);
+      } else if (key === 'arrowright' || key === 'arrowdown') {
         e.preventDefault();
+        moveChoiceFocus(1);
+      } else if (key === 'arrowleft' || key === 'arrowup') {
+        e.preventDefault();
+        moveChoiceFocus(-1);
+      } else if (key === 'enter' || key === ' ') {
+        const active = document.activeElement;
+        const onOtherControl = active && (hudEl.contains(active) || targetTabsEl.contains(active));
+        if (!onOtherControl) {
+          e.preventDefault();
+          handleChoiceSelection(focusedChoiceIndex);
+        }
+      } else if (key === 'tab') {
         if (targets.length > 1) {
-          activeTargetIndex = (activeTargetIndex + 1) % targets.length;
+          e.preventDefault();
+          const dir = e.shiftKey ? -1 : 1;
+          activeTargetIndex = (activeTargetIndex + dir + targets.length) % targets.length;
           renderTargetTabs();
           renderActivePattern();
         }
-      } else if (key === 'arrowleft') {
-        e.preventDefault();
-        if (targets.length > 1) {
-          activeTargetIndex = (activeTargetIndex - 1 + targets.length) % targets.length;
-          renderTargetTabs();
-          renderActivePattern();
-        }
-      } else if (key === 'r') {
+      } else if (key === 'r' && !isLevelTransitioning) {
         window.ReactorAudio.playClick();
         startLevel(currentLevelIndex);
       }

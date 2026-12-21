@@ -52,6 +52,20 @@ body {
   -webkit-touch-callout: none;
 }
 
+.choice-btn:focus-visible,
+.btn:focus-visible,
+.icon-btn:focus-visible,
+.target-tab:focus-visible,
+.level-card:focus-visible,
+.audio-slider:focus-visible,
+.choice-btn.is-kb-focused {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 4px rgba(0, 240, 255, 0.52),
+    0 0 20px rgba(0, 240, 255, 0.45);
+}
+
 .choices-panel,
 .target-tabs {
   touch-action: none;
@@ -166,8 +180,8 @@ body {
   position: relative;
   z-index: 10;
   flex-shrink: 0;
-  margin: 10px 16px 0;
-  padding: 10px 16px;
+  margin: 8px 16px 0;
+  padding: 8px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -347,17 +361,17 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding: 8px 16px 14px;
-  gap: 10px;
+  padding: 6px 16px 10px;
+  gap: 8px;
 }
 
 .reactor-stage {
   position: relative;
   width: 100%;
   max-width: 1120px;
-  flex: 1 1 180px;
-  min-height: 150px;
-  max-height: 36dvh;
+  flex: 1 1 140px;
+  min-height: 130px;
+  max-height: 30dvh;
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid rgba(0, 240, 255, 0.2);
