@@ -209,11 +209,16 @@
 
     <!-- ==================== SETTINGS ==================== -->
     <section id="screen-settings" class="overlay-screen hidden" aria-label="Settings">
-      <div class="panel">
+      <div class="panel settings-panel">
         <div class="panel-header">
-          <h2>SYSTEM SETTINGS</h2>
+          <div>
+            <h2>SYSTEM SETTINGS</h2>
+            <div class="settings-subtitle">Configure audio output, visuals, and saved data</div>
+          </div>
           <button id="btn-settings-back" class="btn btn-ghost btn-sm">← BACK</button>
         </div>
+
+        <div class="settings-section-label">AUDIO &amp; VOLUME</div>
         <div class="settings-list">
           <div class="setting-row">
             <div>
@@ -229,6 +234,16 @@
             </div>
             <button id="btn-setting-music" class="btn btn-secondary btn-sm">ON</button>
           </div>
+          <div class="setting-row setting-slider-row">
+            <div>
+              <div class="setting-title"><span class="setting-ico" aria-hidden="true">🎶</span> Music Volume</div>
+              <div class="setting-desc">Adjust ambient soundtrack volume</div>
+            </div>
+            <div class="slider-control">
+              <input id="range-setting-music-volume" class="audio-slider" type="range" min="0" max="100" value="65" aria-label="Music Volume" />
+              <span id="setting-music-volume-value" class="slider-value">65%</span>
+            </div>
+          </div>
           <div class="setting-row">
             <div>
               <div class="setting-title"><span class="setting-ico" aria-hidden="true">⚡</span> Sound Effects</div>
@@ -238,7 +253,17 @@
           </div>
           <div class="setting-row setting-slider-row">
             <div>
-              <div class="setting-title"><span class="setting-ico" aria-hidden="true">🎚</span> Master Volume</div>
+              <div class="setting-title"><span class="setting-ico" aria-hidden="true">🎚</span> SFX Volume</div>
+              <div class="setting-desc">Adjust sound effects volume</div>
+            </div>
+            <div class="slider-control">
+              <input id="range-setting-sfx-volume" class="audio-slider" type="range" min="0" max="100" value="85" aria-label="Sound Effects Volume" />
+              <span id="setting-sfx-volume-value" class="slider-value">85%</span>
+            </div>
+          </div>
+          <div class="setting-row setting-slider-row">
+            <div>
+              <div class="setting-title"><span class="setting-ico" aria-hidden="true">🔈</span> Master Volume</div>
               <div class="setting-desc">Adjust overall audio output level</div>
             </div>
             <div class="slider-control">
@@ -246,19 +271,45 @@
               <span id="setting-volume-value" class="slider-value">70%</span>
             </div>
           </div>
+        </div>
+
+        <div class="settings-section-label">VISUALS &amp; SYSTEM</div>
+        <div class="settings-list">
           <div class="setting-row">
             <div>
-              <div class="setting-title">Screen Shake FX</div>
+              <div class="setting-title"><span class="setting-ico" aria-hidden="true">✦</span> Background Animation</div>
+              <div class="setting-desc">Animated starfield, energy particles, and grid drift</div>
+            </div>
+            <button id="btn-setting-bg" class="btn btn-secondary btn-sm">ON</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title"><span class="setting-ico" aria-hidden="true">📳</span> Screen Shake FX</div>
               <div class="setting-desc">Shake viewport on critical stability and hazard impacts</div>
             </div>
             <button id="btn-setting-shake" class="btn btn-secondary btn-sm">ON</button>
           </div>
           <div class="setting-row">
             <div>
-              <div class="setting-title">Reset Saved Progress</div>
+              <div class="setting-title"><span class="setting-ico" aria-hidden="true">↺</span> Reset Settings</div>
+              <div class="setting-desc">Restore default audio and visual preferences</div>
+            </div>
+            <button id="btn-setting-reset-defaults" class="btn btn-secondary btn-sm">RESET</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title"><span class="setting-ico" aria-hidden="true">🗑</span> Reset Saved Progress</div>
               <div class="setting-desc">Clear unlocked levels, completions, and best score</div>
             </div>
             <button id="btn-reset-progress" class="btn btn-danger btn-sm">RESET DATA</button>
+          </div>
+        </div>
+
+        <div id="settings-confirm-bar" class="settings-confirm-bar hidden" role="alertdialog" aria-live="polite">
+          <span id="settings-confirm-text" class="settings-confirm-text">Confirm action?</span>
+          <div class="settings-confirm-actions">
+            <button id="btn-settings-confirm-yes" class="btn btn-danger btn-sm">CONFIRM</button>
+            <button id="btn-settings-confirm-no" class="btn btn-ghost btn-sm">CANCEL</button>
           </div>
         </div>
       </div>

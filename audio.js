@@ -15,6 +15,8 @@
       this.musicEnabled = true;
       this.sfxEnabled = true;
       this.volume = 0.7;
+      this.musicVolume = 0.65;
+      this.sfxVolume = 0.85;
 
       this.musicNodes = null;
       this.arpTimer = null;
@@ -53,8 +55,10 @@
       if (!this.ctx || !this.masterGain) return;
       const now = this.ctx.currentTime;
       const masterVal = this.enabled ? Math.max(0.0001, this.volume) : 0.0001;
-      const sfxVal = this.enabled && this.sfxEnabled ? 1 : 0.0001;
-      const musicTarget = this.enabled && this.musicEnabled && !this.musicPaused ? 1 : 0.0001;
+      const sfxVal = this.enabled && this.sfxEnabled ? Math.max(0.0001, this.sfxVolume) : 0.0001;
+      const musicTarget = this.enabled && this.musicEnabled && !this.musicPaused
+        ? Math.max(0.0001, this.musicVolume)
+        : 0.0001;
 
       try {
         this.masterGain.gain.setTargetAtTime(masterVal, now, 0.03);
@@ -63,12 +67,18 @@
       } catch (_) {}
     }
 
-    applySettings({ soundEnabled, musicEnabled, sfxEnabled, volume }) {
+    applySettings({ soundEnabled, musicEnabled, sfxEnabled, volume, musicVolume, sfxVolume }) {
       if (typeof soundEnabled === 'boolean') this.enabled = soundEnabled;
       if (typeof musicEnabled === 'boolean') this.musicEnabled = musicEnabled;
       if (typeof sfxEnabled === 'boolean') this.sfxEnabled = sfxEnabled;
       if (typeof volume === 'number' && !Number.isNaN(volume)) {
         this.volume = Math.max(0, Math.min(1, volume));
+      }
+      if (typeof musicVolume === 'number' && !Number.isNaN(musicVolume)) {
+        this.musicVolume = Math.max(0, Math.min(1, musicVolume));
+      }
+      if (typeof sfxVolume === 'number' && !Number.isNaN(sfxVolume)) {
+        this.sfxVolume = Math.max(0, Math.min(1, sfxVolume));
       }
 
       if (!this.enabled || !this.musicEnabled) {

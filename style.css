@@ -93,6 +93,11 @@ body {
   background-size: 48px 48px;
 }
 
+.app-shell.bg-static .bg-grid-fx {
+  animation: none !important;
+  opacity: 0.45;
+}
+
 .app-shell.shake {
   animation: screenShake 0.35s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
@@ -1119,9 +1124,67 @@ body {
   text-align: right;
 }
 
+.settings-panel {
+  max-width: 560px;
+}
+
+.settings-subtitle {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  margin-top: 3px;
+  text-align: left;
+}
+
+.settings-section-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--cyan);
+  text-align: left;
+  margin: 14px 0 7px;
+  opacity: 0.9;
+}
+
+.settings-section-label:first-of-type {
+  margin-top: 4px;
+}
+
+.btn-toggle-on {
+  border-color: rgba(0, 240, 255, 0.58);
+  color: var(--cyan);
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.22);
+}
+
 .btn-toggle-off {
   opacity: 0.68;
   border-color: rgba(148, 163, 184, 0.25);
+}
+
+.settings-confirm-bar {
+  margin-top: 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  animation: fadeIn 0.18s ease-out;
+}
+
+.settings-confirm-text {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #fecaca;
+  text-align: left;
+}
+
+.settings-confirm-actions {
+  display: flex;
+  gap: 8px;
 }
 
 @media (max-width: 480px) {

@@ -87,18 +87,29 @@
   const btnSettingSfx = document.getElementById('btn-setting-sfx');
   const rangeSettingVolume = document.getElementById('range-setting-volume');
   const settingVolumeValue = document.getElementById('setting-volume-value');
+  const rangeSettingMusicVolume = document.getElementById('range-setting-music-volume');
+  const settingMusicVolumeValue = document.getElementById('setting-music-volume-value');
+  const rangeSettingSfxVolume = document.getElementById('range-setting-sfx-volume');
+  const settingSfxVolumeValue = document.getElementById('setting-sfx-volume-value');
+  const btnSettingBg = document.getElementById('btn-setting-bg');
   const btnSettingShake = document.getElementById('btn-setting-shake');
+  const btnSettingResetDefaults = document.getElementById('btn-setting-reset-defaults');
+  const settingsConfirmBar = document.getElementById('settings-confirm-bar');
+  const settingsConfirmText = document.getElementById('settings-confirm-text');
+  const btnSettingsConfirmYes = document.getElementById('btn-settings-confirm-yes');
+  const btnSettingsConfirmNo = document.getElementById('btn-settings-confirm-no');
   const levelGridEl = document.getElementById('level-grid');
 
   // ==================== SAVE DATA ====================
+  function clampUnit(val, fallback) {
+    return typeof val === 'number' && !Number.isNaN(val) ? Math.max(0, Math.min(1, val)) : fallback;
+  }
+
   function loadSave() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        const vol = typeof parsed.volume === 'number' && !Number.isNaN(parsed.volume)
-          ? Math.max(0, Math.min(1, parsed.volume))
-          : 0.7;
         return {
           bestScore: Number(parsed.bestScore) || 0,
           unlockedLevel: Math.min(8, Math.max(1, Number(parsed.unlockedLevel) || 1)),
@@ -106,7 +117,10 @@
           soundEnabled: parsed.soundEnabled !== false,
           musicEnabled: parsed.musicEnabled !== false,
           sfxEnabled: parsed.sfxEnabled !== false,
-          volume: vol,
+          volume: clampUnit(parsed.volume, 0.7),
+          musicVolume: clampUnit(parsed.musicVolume, 0.65),
+          sfxVolume: clampUnit(parsed.sfxVolume, 0.85),
+          bgAnimationEnabled: parsed.bgAnimationEnabled !== false,
           shakeEnabled: parsed.shakeEnabled !== false
         };
       }
@@ -119,6 +133,9 @@
       musicEnabled: true,
       sfxEnabled: true,
       volume: 0.7,
+      musicVolume: 0.65,
+      sfxVolume: 0.85,
+      bgAnimationEnabled: true,
       shakeEnabled: true
     };
   }
@@ -1782,36 +1799,65 @@
     });
   }
 
+  function applyToggleState(btn, isOn) {
+    if (!btn) return;
+    btn.textContent = isOn ? 'ON' : 'OFF';
+    btn.classList.toggle('btn-toggle-on', isOn);
+    btn.classList.toggle('btn-toggle-off', !isOn);
+    btn.setAttribute('aria-pressed', String(isOn));
+  }
+
   function syncSoundButtons() {
     const on = saveData.soundEnabled;
     window.ReactorAudio.applySettings({
       soundEnabled: saveData.soundEnabled,
       musicEnabled: saveData.musicEnabled,
       sfxEnabled: saveData.sfxEnabled,
-      volume: saveData.volume
+      volume: saveData.volume,
+      musicVolume: saveData.musicVolume,
+      sfxVolume: saveData.sfxVolume
     });
+    if (window.ReactorBackground && typeof window.ReactorBackground.setEnabled === 'function') {
+      window.ReactorBackground.setEnabled(saveData.bgAnimationEnabled);
+    }
+
     btnMenuSound.textContent = on ? '🔊 SOUND: ON' : '🔇 SOUND: OFF';
     btnHudSound.textContent = on ? '🔊' : '🔇';
-    btnSettingSound.textContent = on ? 'ON' : 'OFF';
-    btnSettingSound.classList.toggle('btn-toggle-off', !on);
+    applyToggleState(btnSettingSound, on);
+    applyToggleState(btnSettingMusic, saveData.musicEnabled);
+    applyToggleState(btnSettingSfx, saveData.sfxEnabled);
 
-    if (btnSettingMusic) {
-      btnSettingMusic.textContent = saveData.musicEnabled ? 'ON' : 'OFF';
-      btnSettingMusic.classList.toggle('btn-toggle-off', !saveData.musicEnabled);
-    }
-    if (btnSettingSfx) {
-      btnSettingSfx.textContent = saveData.sfxEnabled ? 'ON' : 'OFF';
-      btnSettingSfx.classList.toggle('btn-toggle-off', !saveData.sfxEnabled);
-    }
     const volPct = Math.round((saveData.volume ?? 0.7) * 100);
     if (rangeSettingVolume) rangeSettingVolume.value = String(volPct);
     if (settingVolumeValue) settingVolumeValue.textContent = `${volPct}%`;
+
+    const musicPct = Math.round((saveData.musicVolume ?? 0.65) * 100);
+    if (rangeSettingMusicVolume) rangeSettingMusicVolume.value = String(musicPct);
+    if (settingMusicVolumeValue) settingMusicVolumeValue.textContent = `${musicPct}%`;
+
+    const sfxPct = Math.round((saveData.sfxVolume ?? 0.85) * 100);
+    if (rangeSettingSfxVolume) rangeSettingSfxVolume.value = String(sfxPct);
+    if (settingSfxVolumeValue) settingSfxVolumeValue.textContent = `${sfxPct}%`;
+  }
+
+  let pendingConfirmAction = null;
+
+  function hideSettingsConfirm() {
+    pendingConfirmAction = null;
+    if (settingsConfirmBar) settingsConfirmBar.classList.add('hidden');
+  }
+
+  function showSettingsConfirm(action, message) {
+    pendingConfirmAction = action;
+    if (settingsConfirmText) settingsConfirmText.textContent = message;
+    if (settingsConfirmBar) settingsConfirmBar.classList.remove('hidden');
   }
 
   function syncSettingsUI() {
     syncSoundButtons();
-    btnSettingShake.textContent = saveData.shakeEnabled ? 'ON' : 'OFF';
-    btnSettingShake.classList.toggle('btn-toggle-off', !saveData.shakeEnabled);
+    applyToggleState(btnSettingBg, saveData.bgAnimationEnabled);
+    applyToggleState(btnSettingShake, saveData.shakeEnabled);
+    hideSettingsConfirm();
   }
 
   function toggleSound() {
@@ -2047,27 +2093,84 @@
       syncSoundButtons();
     });
   }
+  if (rangeSettingMusicVolume) {
+    rangeSettingMusicVolume.addEventListener('input', () => {
+      saveData.musicVolume = Number(rangeSettingMusicVolume.value) / 100;
+      persistSave();
+      syncSoundButtons();
+    });
+  }
+  if (rangeSettingSfxVolume) {
+    rangeSettingSfxVolume.addEventListener('input', () => {
+      saveData.sfxVolume = Number(rangeSettingSfxVolume.value) / 100;
+      persistSave();
+      syncSoundButtons();
+    });
+  }
+  if (btnSettingBg) {
+    btnSettingBg.addEventListener('click', () => {
+      saveData.bgAnimationEnabled = !saveData.bgAnimationEnabled;
+      persistSave();
+      syncSettingsUI();
+      window.ReactorAudio.playClick();
+    });
+  }
   btnSettingShake.addEventListener('click', () => {
     saveData.shakeEnabled = !saveData.shakeEnabled;
     persistSave();
     syncSettingsUI();
     window.ReactorAudio.playClick();
   });
+  if (btnSettingResetDefaults) {
+    btnSettingResetDefaults.addEventListener('click', () => {
+      window.ReactorAudio.playClick();
+      showSettingsConfirm('reset-settings', 'Reset audio and visual settings to defaults?');
+    });
+  }
   document.getElementById('btn-reset-progress').addEventListener('click', () => {
-    saveData = {
-      bestScore: 0,
-      unlockedLevel: 1,
-      completedLevels: [],
-      soundEnabled: saveData.soundEnabled,
-      musicEnabled: saveData.musicEnabled,
-      sfxEnabled: saveData.sfxEnabled,
-      volume: saveData.volume,
-      shakeEnabled: saveData.shakeEnabled
-    };
-    persistSave();
     window.ReactorAudio.playClick();
-    setState(STATES.MENU);
+    showSettingsConfirm('reset-progress', 'Clear all unlocked sectors, completions, and best score?');
   });
+  if (btnSettingsConfirmYes) {
+    btnSettingsConfirmYes.addEventListener('click', () => {
+      window.ReactorAudio.playClick();
+      if (pendingConfirmAction === 'reset-settings') {
+        saveData.soundEnabled = true;
+        saveData.musicEnabled = true;
+        saveData.sfxEnabled = true;
+        saveData.volume = 0.7;
+        saveData.musicVolume = 0.65;
+        saveData.sfxVolume = 0.85;
+        saveData.bgAnimationEnabled = true;
+        saveData.shakeEnabled = true;
+        persistSave();
+        syncSettingsUI();
+      } else if (pendingConfirmAction === 'reset-progress') {
+        saveData = {
+          bestScore: 0,
+          unlockedLevel: 1,
+          completedLevels: [],
+          soundEnabled: saveData.soundEnabled,
+          musicEnabled: saveData.musicEnabled,
+          sfxEnabled: saveData.sfxEnabled,
+          volume: saveData.volume,
+          musicVolume: saveData.musicVolume,
+          sfxVolume: saveData.sfxVolume,
+          bgAnimationEnabled: saveData.bgAnimationEnabled,
+          shakeEnabled: saveData.shakeEnabled
+        };
+        persistSave();
+        hideSettingsConfirm();
+        setState(STATES.MENU);
+      }
+    });
+  }
+  if (btnSettingsConfirmNo) {
+    btnSettingsConfirmNo.addEventListener('click', () => {
+      window.ReactorAudio.playClick();
+      hideSettingsConfirm();
+    });
+  }
 
   // HUD & Pause buttons
   document.getElementById('btn-hud-pause').addEventListener('click', () => {
