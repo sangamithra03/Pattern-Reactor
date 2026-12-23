@@ -292,13 +292,6 @@
 
   // ==================== STATE TRANSITIONS ====================
   function resetViewportScroll(activeScreenEl) {
-    try {
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    } catch (_) {
-      window.scrollTo(0, 0);
-    }
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
     if (activeScreenEl) {
       activeScreenEl.scrollTop = 0;
     }
